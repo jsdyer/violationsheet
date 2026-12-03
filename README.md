@@ -28,7 +28,7 @@ To keep another offence group, add its coordinate id and the labels in `scripts/
 python3 scripts/refresh.py
 ```
 
-If the download is too small or the extract keeps too few cells, `web/data/sheet.json` is left untouched. On GitHub, run **Refresh crime extract**. It is not on a frequent schedule. The table is annual. Pushing ordinary code does not download it again.
+If the download is too small or the extract keeps too few cells, the previous edition stays published. The collector identifies Violation Sheet and its public URL to Statistics Canada when downloading the annual table. On GitHub, **Refresh crime extract** retrieves and validates the table on request and when the collector or its refresh workflow changes on `main`.
 
 Publish by enabling **Settings → Pages → GitHub Actions** and pushing to `main`. Check `https://coolcode.ca/violationsheet/`. After it is up, copy `tool.json` into `data/tools.json` in [jsdyer/jsdyer.github.io](https://github.com/jsdyer/jsdyer.github.io) and run `scripts/sync_guides.py --tool violationsheet` there before regenerating the hub README.
 

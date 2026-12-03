@@ -1,6 +1,11 @@
 name: Refresh crime extract
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/refresh.py
+      - .github/workflows/refresh.yml
 concurrency:
   group: violationsheet-extract
   cancel-in-progress: false

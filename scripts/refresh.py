@@ -12,7 +12,7 @@ import os
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 ZIP_URL = "https://www150.statcan.gc.ca/n1/tbl/csv/35100184-eng.zip"
@@ -53,7 +53,8 @@ def main():
         blob = Path(local).read_bytes()
     else:
         print("Downloading StatCan table 35-10-0184")
-        with urlopen(ZIP_URL, timeout=180) as response:
+        request = Request(ZIP_URL, headers={"User-Agent": "CoolCode Violation Sheet (+https://coolcode.ca/violationsheet/)"})
+        with urlopen(request, timeout=180) as response:
             blob = response.read()
     if len(blob) < 1_000_000:
         raise SystemExit("The StatCan download was too small; the previous extract was left in place")
