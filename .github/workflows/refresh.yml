@@ -15,7 +15,7 @@ jobs:
   snapshot:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     permissions:
       contents: write
       actions: write
@@ -23,6 +23,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: main
+          fetch-depth: 2
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -30,7 +31,18 @@ jobs:
         with:
           node-version: '24'
       - name: Refresh the crime extract
-        run: python3 scripts/refresh.py
+        run: |
+          # A complete, newly committed import will already deploy through Pages.
+          # Exercise its tests and build below without downloading the same 2.6 GB again.
+          bundled=true
+          for file in web/data/status.json web/data/*.json.gz; do
+            if git diff --quiet HEAD^ HEAD -- "$file"; then bundled=false; fi
+          done
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$bundled" = true ]; then
+            echo "Testing the complete regional import included in this push."
+          else
+            python3 scripts/refresh.py
+          fi
       - name: Test
         run: |
           node --test tests/*.test.mjs

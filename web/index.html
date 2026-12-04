@@ -4,45 +4,69 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="{{DESCRIPTION}}">
-  <title>BC Police-Reported Crime Rate Comparison · CoolCode</title>
+  <title>Canadian Police-Reported Crime Rates by Province and Police Service · CoolCode</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
   {{VISIT_COUNTER}}
 <link rel="canonical" href="https://coolcode.ca/violationsheet/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Compare police-reported crime across Canada">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:url" content="https://coolcode.ca/violationsheet/">
+<meta property="og:image" content="https://coolcode.ca/assets/coolcode-share.png">
 </head>
 <body data-tool-id="{{TOOL_ID}}">
   <a class="skip" href="#main">Skip to content</a>
   <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source & instructions ↗</a></header>
   <main id="main">
-    <p class="eyebrow">Statistics Canada · table 35-10-0184</p>
+    <p class="eyebrow">Statistics Canada · All ten provinces and three territories</p>
     <h1>{{TITLE}}</h1>
     <p class="intro">{{DESCRIPTION}}</p>
+    <p><a href="./areas/">Browse all police services by region</a> · <a href="#canada">Compare all provinces and territories ↓</a></p>
     <section aria-labelledby="finder-title">
-      <h2 id="finder-title">A police service and an offence</h2>
+      <h2 id="finder-title">How has reported crime changed here?</h2>
+      <nav class="chips" id="trips" aria-label="Start with an example"></nav>
       <div class="controls">
+        <div class="field"><label for="region">Province or territory</label><select id="region"></select></div>
         <div class="field grow">
-          <label for="service">Police service</label>
-          <input id="service" type="search" list="service-list" autocomplete="off" spellcheck="false" placeholder="Langley, Vancouver, British Columbia">
-          <datalist id="service-list"></datalist>
+          <label for="service">Find a police service or area</label>
+          <input id="service" type="search" autocomplete="off" placeholder="Type a place or service">
         </div>
-        <div class="field">
-          <label for="offence">Offence group</label>
-          <select id="offence"></select>
-        </div>
+        <div class="field"><label for="offence">Offence group</label><select id="offence"></select></div>
       </div>
-      <div class="chips" id="presets"></div>
+      <div class="chips" id="presets" aria-label="Local examples"></div>
+      <p id="matches"></p><div id="options" class="chips"></div>
       <p id="finding" role="status" aria-live="polite">Reading the crime table.</p>
-      <div id="chart" class="chart" aria-hidden="true"></div>
-      <div class="table-wrap">
-        <table>
-          <caption id="table-caption">Annual incidents and the rate per 100,000</caption>
-          <thead><tr><th>Year</th><th>Incidents</th><th>Rate</th><th>B.C. rate</th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
+      <div id="result" hidden>
+        <aside id="coverage" hidden></aside>
+        <h2 id="measure">Reported incidents per 100,000 residents</h2>
+        <p id="legend"></p>
+        <div id="chart" class="chart" aria-hidden="true"></div>
+        <p>Gaps mean no rate was available. Zero means the table gives zero for that entry. Check service boundaries before comparing years.</p>
+        <a id="permalink">Link to this comparison</a> · <a id="directory">All services here</a>
+        <details><summary>See annual counts and rates</summary>
+          <div class="table-wrap"><table>
+            <caption id="table-caption"></caption>
+            <thead><tr><th>Year</th><th>Incidents</th><th>Selected rate</th><th id="regional"></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table></div>
+        </details>
       </div>
-      <noscript><p>This tool needs JavaScript to read the saved table.</p></noscript>
+      <p id="source"></p>
+      <noscript>Open the <a href="./areas/">regional tables</a> without JavaScript.</noscript>
     </section>
-    <aside aria-label="Privacy"><strong>The lookup stays in this tab.</strong> Choosing a police service only filters the StatCan extract saved on this site. Nothing you type is sent. These are annual police-reported rates, not a map of offences and not a list of calls.</aside>
+    <section id="canada">
+      <h2>How do the provinces and territories compare?</h2>
+      <div class="controls">
+        <div class="field"><label for="national-offence">Offence group</label><select id="national-offence"></select></div>
+        <div class="field"><label for="year">Year</label><select id="year"></select></div>
+      </div>
+      <p>Reported incidents per 100,000 residents. Choose a region to see its full trend. Reporting practices, population size and service boundaries affect comparisons.</p>
+      <div id="ranking"></div>
+    </section>
+    <aside><strong>Reading these figures.</strong> Police records cover incidents that come to police attention. A local service can cover several communities, or share a city with another service. Historical entries may end when boundaries or reporting arrangements change. Offence groups can overlap.</aside>
+    <p>Source · Statistics Canada, incident-based crime statistics, reproduced under the <a href="https://www.statcan.gc.ca/en/reference/licence">Statistics Canada Open Licence</a>. The extract omits cell flags. Consult the linked source table for notes and revisions.</p>
+    <p>Place searches run in this browser. Choosing a region loads its saved Statistics Canada extract from CoolCode. Your last selection stays in this browser. Shared links include region, service and offence identifiers.</p>
   </main>
   <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
 </body>

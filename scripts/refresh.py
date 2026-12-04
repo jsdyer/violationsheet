@@ -1,30 +1,37 @@
 #!/usr/bin/env python3
-"""Slim StatCan table 35-10-0184 to rates and incident counts. No API key is used.
-
-The published CSV is about 325 MB. This keeps every BC police service for
-twelve offence groups, and incidents plus the rate per 100,000. A failed run
-does not replace web/data/sheet.json.
-"""
+"""Stream eight Statistics Canada police-service tables into regional extracts."""
 import csv
+import gzip
 import io
 import json
+import math
 import os
-import zipfile
-from datetime import datetime, timezone
 from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
+from datetime import datetime, timezone, date
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-ZIP_URL = "https://www150.statcan.gc.ca/n1/tbl/csv/35100184-eng.zip"
+TABLES = {
+    178: {"10":"NL", "11":"PE", "12":"NS", "13":"NB"},
+    179: {"24":"QC"}, 180: {"35":"ON"}, 181: {"46":"MB"},
+    182: {"47":"SK"}, 183: {"48":"AB"}, 184: {"59":"BC"},
+    185: {"60":"YT", "61":"NT", "62":"NU"},
+}
+STATS = ["Actual incidents", "Rate per 100,000 population"]
 VIOLATIONS = {
     "1": "All violations",
     "4": "Violent crime",
-    "26": "Assault",
+    "26": "Other assaults",
     "34": "Robbery",
     "64": "Property crime",
     "65": "Break and enter",
     "69": "Vehicle theft",
-    "76": "Theft under $5,000",
+    "76": "Theft under $5,000 (excluding vehicles)",
     "81": "Mischief",
     "148": "Criminal Code traffic",
     "149": "Impaired driving",
@@ -46,67 +53,130 @@ FULL = {
 }
 
 
+def source(n):
+    return f"https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=35100{n}01"
+
+
+def fetch(url, path):
+    request = Request(url, headers={"User-Agent":"CoolCode Violation Sheet (+https://coolcode.ca/violationsheet/)"})
+    with urlopen(request, timeout=180) as response, path.open("wb") as out:
+        shutil.copyfileobj(response, out)
+
+
+def filter_rows(n, archive, dest):
+    # Tens of GB uncompressed. Preselect quoted coordinate suffixes before
+    # parsing the retained CSV rows and verifying every dimension below.
+    patterns = [f'.{v}.{stat}","' for v in VIOLATIONS for stat in (1, 2)]
+    with dest.open("wb") as out, subprocess.Popen(
+        ["unzip", "-p", str(archive), f"35100{n}.csv"], stdout=subprocess.PIPE
+    ) as unzip:
+        result = subprocess.run(["grep", "-F", "\n".join(patterns)], stdin=unzip.stdout,
+                                stdout=out, env={**os.environ, "LC_ALL":"C"})
+        unzip.stdout.close()
+        result.check_returncode()
+        if unzip.wait():
+            raise ValueError(f"Archive failed validation for {n}")
+
+
+def parse(n, folder, retrieved, rows_path):
+    pid = f"35100{n}"
+    page = (folder/f"{n}.html").read_text()
+    released = date.fromisoformat(re.search(r'"datePublished"\s*:\s*"(\d{4}-\d\d-\d\d)"', page)[1]).isoformat()
+    with zipfile.ZipFile(folder/f"{n}.zip") as archive:
+        metadata = list(csv.reader(io.StringIO(archive.read(pid+"_MetaData.csv").decode("utf-8-sig"))))
+        with archive.open(pid+".csv") as raw:
+            fields = next(csv.reader([raw.readline().decode("utf-8-sig")]))
+    if metadata[1][1] != pid or metadata[1][6] != "Annual":
+        raise ValueError("Unexpected table metadata")
+    years = list(range(int(metadata[1][7][:4]), int(metadata[1][8][:4])+1))
+    geos = {r[3]:r for r in metadata if len(r)>=8 and r[0]=="1" and r[3].isdigit()}
+    roots = {k:TABLES[n][r[2].strip("[]")] for k,r in geos.items() if not r[4]}
+    if set(roots.values()) != set(TABLES[n].values()):
+        raise ValueError("Incomplete geography")
+    sheets = {code:dict(region=code, name=geos[k][1].rsplit(" [",1)[0], total=k,
+                       table=f"35-10-0{n}-01", source=source(n), released=released, retrieved=retrieved,
+                       years=years, violations=[dict(id=v,name=name,full=FULL[v]) for v,name in VIOLATIONS.items()],
+                       cells={}) for k,code in roots.items()}
+    regions = {}
+    for k in geos:
+        parent = k
+        while parent not in roots:
+            parent = geos[parent][4]
+        regions[k] = roots[parent]
+    with rows_path.open(encoding="utf-8", newline="") as stream:
+        for r in csv.DictReader(stream, fieldnames=fields):
+            key, v, stat = r["COORDINATE"].split(".")
+            if v not in VIOLATIONS or stat not in ("1", "2"):
+                continue
+            index = int(stat)-1
+            if (r["Violations"].rsplit(" [",1)[0] != FULL[v] or r["Statistics"] != STATS[index]
+                    or r["GEO"] != geos[key][1] or r["SCALAR_FACTOR"] != "units"):
+                raise ValueError(f"Unexpected dimensions in table {n}: {r}")
+            if not r["VALUE"].strip():
+                continue
+            year, val = r["REF_DATE"], float(r["VALUE"])
+            if int(year) not in years or not math.isfinite(val) or val < 0 or (index == 0 and not val.is_integer()):
+                raise ValueError(f"Unexpected value in table {n}: {r}")
+            area = sheets[regions[key]]["cells"].setdefault(key, {})
+            pair = area.setdefault(v, {}).setdefault(year, [None,None])
+            if pair[index] is not None:
+                raise ValueError("Duplicate observation")
+            pair[index] = round(val,2) if index else int(val)
+    for sheet in sheets.values():
+        cells = sheet["cells"]
+        totals = cells[sheet["total"]]
+        if len(cells)<2 or set(totals)!=set(VIOLATIONS) or any(
+                None in totals[v][str(years[-1])] for v in VIOLATIONS):
+            raise ValueError(f"Incomplete table for {sheet['name']}")
+        sheet["services"] = [dict(id=k, name=geos[k][1]) for k in sorted(cells,key=lambda k:geos[k][1].casefold())]
+    return list(sheets.values())
+
+
+def encode(obj):
+    return json.dumps(obj,ensure_ascii=False,separators=(",",":")).encode()
+
+
+def save(sheets, target):
+    dates = {(s["retrieved"],s["released"],s["years"][-1]) for s in sheets}
+    if len(dates)!=1 or {s["region"] for s in sheets}!={c for group in TABLES.values() for c in group.values()}:
+        raise ValueError("Wait for a complete common release across all regions")
+    retrieved,released,through = dates.pop()
+    previous = json.loads((target/"status.json").read_text())
+    count = sum(len(s["services"])-1 for s in sheets)
+    if through < previous["through"] or released < previous["released"] or count < previous["services"]*.95:
+        raise ValueError("Unexpected reduction in coverage")
+    status = dict(retrieved=retrieved,released=released,through=through,services=count,
+                  regions=[dict(code=s["region"],name=s["name"],count=len(s["services"])-1,
+                                source=s["source"],table=s["table"]) for s in sheets])
+    files = {s["region"]+".json.gz":gzip.compress(encode(s),mtime=0) for s in sheets}
+    files["status.json"] = (json.dumps(status,indent=2,ensure_ascii=False)+"\n").encode()
+    for name,content in files.items():
+        path = target/name
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(content)
+        tmp.replace(path)
+    print(f"Saved {count} local reporting areas through {through}")
+
+
 def main():
-    local = os.environ.get("STATCAN_ZIP")
-    if local:
-        print(f"Reading {local}")
-        blob = Path(local).read_bytes()
-    else:
-        print("Downloading StatCan table 35-10-0184")
-        request = Request(ZIP_URL, headers={"User-Agent": "CoolCode Violation Sheet (+https://coolcode.ca/violationsheet/)"})
-        with urlopen(request, timeout=180) as response:
-            blob = response.read()
-    if len(blob) < 1_000_000:
-        raise SystemExit("The StatCan download was too small; the previous extract was left in place")
-    archive = zipfile.ZipFile(io.BytesIO(blob))
-    services = {}
-    cells = {}
-    kept = 0
-    with archive.open("35100184.csv") as raw:
-        reader = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8-sig", newline=""))
-        for row in reader:
-            coordinate = (row.get("COORDINATE") or "").split(".")
-            if len(coordinate) != 3 or coordinate[1] not in VIOLATIONS or coordinate[2] not in ("1", "2"):
-                continue
-            value = (row.get("VALUE") or "").strip()
-            if not value:
-                continue
-            try:
-                number = float(value)
-            except ValueError:
-                continue
-            year = int(row["REF_DATE"])
-            geo_id, viol_id, stat = coordinate
-            services.setdefault(geo_id, row["GEO"])
-            bucket = cells.setdefault(geo_id, {}).setdefault(viol_id, {}).setdefault(str(year), [None, None])
-            bucket[0 if stat == "1" else 1] = int(number) if stat == "1" and number.is_integer() else round(number, 2)
-            kept += 1
-    if kept < 5000 or "1" not in services:
-        raise SystemExit(f"The extract kept {kept} cells; the previous file was left in place")
-    years = sorted({int(year) for geos in cells.values() for viols in geos.values() for year in viols})
-    sheet = {
-        "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018401",
-        "table": "35-10-0184-01",
-        "retrieved": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "released": "2026-07-22",
-        "years": years,
-        "services": [{"id": key, "name": services[key]} for key in sorted(services, key=lambda item: services[item].casefold())],
-        "violations": [{"id": key, "name": VIOLATIONS[key], "full": FULL[key]} for key in VIOLATIONS],
-        "cells": cells,
-    }
-    path = ROOT / "web" / "data" / "sheet.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(sheet, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    temporary.replace(path)
-    (ROOT / "web" / "data" / "status.json").write_text(json.dumps({
-        "retrieved": sheet["retrieved"],
-        "released": sheet["released"],
-        "services": len(sheet["services"]),
-        "through": years[-1],
-    }, indent=2) + "\n", encoding="utf-8")
-    print(f"Saved {len(services)} services, {kept} cells, through {years[-1]}")
+    with tempfile.TemporaryDirectory() as tmp:
+        local = os.environ.get("STATCAN_DIR")
+        folder = Path(local or tmp)
+        retrieved = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        sheets = []
+        for n in TABLES:
+            print("Reading",source(n),flush=True)
+            archive = folder/f"{n}.zip"
+            if not local:
+                fetch(source(n),folder/f"{n}.html")
+                fetch(f"https://www150.statcan.gc.ca/n1/tbl/csv/35100{n}-eng.zip",archive)
+            rows = Path(tmp)/"rows.csv"
+            filter_rows(n,archive,rows)
+            sheets.extend(parse(n,folder,retrieved,rows))
+            if not local:
+                archive.unlink()
+        save(sheets, ROOT/"web/data")
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     main()

@@ -1,9 +1,22 @@
 {
   "id": "violationsheet",
   "title": "Violation Sheet",
-  "description": "Compare police-reported crime rates for a B.C. police service with the previous published year and with the provincial rate.",
+  "description": "Explore police-reported crime across Canada. Compare local trends with provincial or territorial rates, or compare all 13 regions in one year.",
   "category": "places",
-  "tags": ["canada", "british columbia", "crime", "statcan", "public data"],
+  "tags": [
+    "canada",
+    "british columbia",
+    "crime",
+    "statcan",
+    "public data",
+    "police",
+    "Nova Scotia",
+    "Ontario",
+    "territories",
+    "crime rates",
+    "property crime",
+    "vehicle theft"
+  ],
   "icon": "gavel",
   "url": "/violationsheet/",
   "source": "https://github.com/jsdyer/violationsheet",
@@ -12,13 +25,20 @@
   "data_info": {
     "mode": "snapshot",
     "cadence": "Annual",
-    "detail": "Statistics Canada table 35-10-0184 supplies annual police-reported incidents and rates per 100,000 for British Columbia police services.",
+    "detail": "Statistics Canada tables 35-10-0178 through 35-10-0185 supply annual incident counts and rates per 100,000 for 12 offence groups, including historical reporting areas.",
     "probes": [
       {
         "label": "Extract",
         "url": "https://coolcode.ca/violationsheet/data/status.json",
-        "path": ["retrieved"],
-        "count_at": { "path": ["services"], "unit": "police services" }
+        "path": [
+          "retrieved"
+        ],
+        "count_at": {
+          "path": [
+            "services"
+          ],
+          "unit": "local reporting entries"
+        }
       }
     ]
   }

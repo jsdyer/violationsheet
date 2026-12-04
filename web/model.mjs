@@ -18,12 +18,23 @@ export function shortService(name) {
     .replace(/ \[[^\]]+\]$/, "");
 }
 
+function fold(text) {
+  return String(text || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+}
+
+export function matches(services, query) {
+  const words = fold(query).split(/\s+/);
+  return services.filter(s => words.every(w => fold(s.name.replace("Royal Canadian Mounted Police","Royal Canadian Mounted Police RCMP")).includes(w)));
+}
+
 export function findService(services, query) {
-  const wanted = String(query || "").trim().toLowerCase();
-  if (!wanted) return null;
-  return (services || []).find((service) => service.name.toLowerCase() === wanted)
-    || (services || []).find((service) => service.name.toLowerCase().includes(wanted))
-    || null;
+  if (!fold(query)) return null;
+  return services.find(s => fold(s.name) === fold(query)) || matches(services, query)[0] || null;
+}
+
+export function nationalRates(totals, offence, year) {
+  return totals.map(t => ({code:t.code,name:t.name,total:t.total,
+    rate:t.values[offence]?.[year]?.[1] ?? null})).sort((a,b)=>(b.rate ?? -1)-(a.rate ?? -1));
 }
 
 export function pointsFor(sheet, serviceId, violationId) {
@@ -43,7 +54,7 @@ export function publishedEnds(points) {
   const published = (points || []).filter((point) => point.incidents != null || point.rate != null);
   return {
     latest: published.at(-1) || null,
-    previous: published.length > 1 ? published.at(-2) : null,
+    previous: published.slice(0,-1).filter(p => p.rate != null).at(-1) || null,
   };
 }
 
@@ -56,7 +67,7 @@ function number(value) {
   return new Intl.NumberFormat("en-CA", { maximumFractionDigits: 2 }).format(value);
 }
 
-export function describe(serviceName, violationName, latest, previous, bcRate) {
+export function describe(serviceName, violationName, latest, previous, regionalRate, region="British Columbia") {
   if (!latest) {
     return `StatCan did not publish ${violationName.toLowerCase()} for ${serviceName} in this extract. A missing year is not counted as zero.`;
   }
@@ -67,16 +78,13 @@ export function describe(serviceName, violationName, latest, previous, bcRate) {
   if (latest.rate == null) bits.push("The rate per 100,000 was not published.");
   else bits.push(`The rate was ${number(latest.rate)} per 100,000.`);
   const change = rateChange(latest, previous);
-  if (change == null) bits.push("The previous published rate is not here, so this is not called a rise or a fall.");
+  if (change == null) bits.push(previous?.rate === 0 ? `The rate in ${previous.year} was zero, so a percentage change cannot be calculated.` : "There are too few published rates to calculate a change.");
   else {
     const percent = `${number(Math.abs(change * 100))}%`;
     bits.push(change === 0
       ? `That rate is unchanged from ${previous.year}.`
       : `That rate is ${change > 0 ? "up" : "down"} ${percent} from ${previous.year}.`);
   }
-  if (bcRate == null) bits.push("A British Columbia rate was not published for this offence and year.");
-  else if (latest.rate == null) bits.push(`British Columbia’s rate that year was ${number(bcRate)} per 100,000.`);
-  else if (latest.rate === bcRate) bits.push("That matches the British Columbia rate.");
-  else bits.push(`The British Columbia rate was ${number(bcRate)} per 100,000.`);
+  if (region && regionalRate != null) bits.push(`${region} recorded ${number(regionalRate)} per 100,000 that year.`);
   return bits.join(" ");
 }

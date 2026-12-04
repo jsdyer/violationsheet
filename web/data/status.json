@@ -1,6 +1,99 @@
 {
-  "retrieved": "2026-12-03T03:53:56Z",
+  "retrieved": "2026-12-04T22:32:04Z",
   "released": "2026-07-22",
-  "services": 239,
-  "through": 2025
+  "through": 2025,
+  "services": 1945,
+  "regions": [
+    {
+      "code": "NL",
+      "name": "Newfoundland and Labrador",
+      "count": 77,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510017801",
+      "table": "35-10-0178-01"
+    },
+    {
+      "code": "PE",
+      "name": "Prince Edward Island",
+      "count": 18,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510017801",
+      "table": "35-10-0178-01"
+    },
+    {
+      "code": "NS",
+      "name": "Nova Scotia",
+      "count": 90,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510017801",
+      "table": "35-10-0178-01"
+    },
+    {
+      "code": "NB",
+      "name": "New Brunswick",
+      "count": 93,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510017801",
+      "table": "35-10-0178-01"
+    },
+    {
+      "code": "QC",
+      "name": "Quebec",
+      "count": 336,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510017901",
+      "table": "35-10-0179-01"
+    },
+    {
+      "code": "ON",
+      "name": "Ontario",
+      "count": 439,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018001",
+      "table": "35-10-0180-01"
+    },
+    {
+      "code": "MB",
+      "name": "Manitoba",
+      "count": 153,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018101",
+      "table": "35-10-0181-01"
+    },
+    {
+      "code": "SK",
+      "name": "Saskatchewan",
+      "count": 193,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018201",
+      "table": "35-10-0182-01"
+    },
+    {
+      "code": "AB",
+      "name": "Alberta",
+      "count": 219,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018301",
+      "table": "35-10-0183-01"
+    },
+    {
+      "code": "BC",
+      "name": "British Columbia",
+      "count": 238,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018401",
+      "table": "35-10-0184-01"
+    },
+    {
+      "code": "YT",
+      "name": "Yukon",
+      "count": 15,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018501",
+      "table": "35-10-0185-01"
+    },
+    {
+      "code": "NT",
+      "name": "Northwest Territories",
+      "count": 49,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018501",
+      "table": "35-10-0185-01"
+    },
+    {
+      "code": "NU",
+      "name": "Nunavut",
+      "count": 25,
+      "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018501",
+      "table": "35-10-0185-01"
+    }
+  ]
 }

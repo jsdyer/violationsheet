@@ -1,39 +1,57 @@
 # Violation Sheet
 
-[Open Violation Sheet](https://coolcode.ca/violationsheet/) to compare police-reported crime rates for a B.C. police service with the previous published year and with the provincial rate.
+[Compare Canadian police-reported crime](https://coolcode.ca/violationsheet/) or [browse services by province and territory](https://coolcode.ca/violationsheet/areas/). All ten provinces and three territories have coverage. The July 22, 2026 edition spans 1998–2025 with 1,945 local entries, including former services. Individual histories can be shorter.
 
 <!-- coolcode:guide -->
-Pick any police service in the extract, not only the buttons. A year StatCan left blank is shown as not published and is not counted as zero. The rate is incidents per 100,000 population.
+Try Halifax property crime or Toronto vehicle theft. The solid line follows your selection and the dashed line shows its province or territory. Open the annual table for exact counts. Compare all 13 regions for any year further down. Gaps mean a rate was unavailable.
 <!-- /coolcode:guide -->
 
-## Reading the extract
+## Reading the figures
 
-The page keeps twelve offence groups from Statistics Canada table 35-10-0184: all violations, violent crime, assault, robbery, property crime, break and enter, vehicle theft, theft under $5,000, mischief, Criminal Code traffic, impaired driving and drug violations. For each it keeps the incident count and the rate. Other statistics in the full table, such as clearance and unfounded counts, are not in this extract.
+[Halifax Metropolitan Area, municipal](https://coolcode.ca/violationsheet/#region=NS&service=94&offence=64) recorded 20,256 property crime incidents in 2025. Its published rate of 3,917.12 per 100,000 compares with 3,564.71 for Nova Scotia. The metropolitan entry contains zeros through 2007. The separate Halifax municipal and Halifax County RCMP entries both recorded property crime in 2007 and switched to zero in 2008. Treat this as a coverage break. The explorer links the three series and preserves each published value. Check the service and last year before comparing places.
 
-The newest year with either a count or a rate is compared with the previous year that has a rate. A gap in the middle does not become a zero, and it does not become the comparison year.
+The summary uses the latest year with a count or rate, then compares the rate with the last earlier published rate when possible. A missing rate leaves a gap. A published zero stays zero. The comparison uses the province or territory total supplied by Statistics Canada, including the selected service where applicable. The national bars use each region’s published rate for the same offence and year. Select a bar to open the full regional trend. Small populations, boundary changes, reporting practices and changes in police coverage can all affect these comparisons. They describe recorded incidents. Unreported events are outside their scope. Overlapping offence groups cannot be added together.
 
-This is not a map of offences and not a list of calls for service.
+## Sources
 
-## Source
+Statistics Canada, incident-based police service tables, under the [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/reference/licence). CoolCode selects twelve offence groups and two statistics, actual incidents and the rate per 100,000 population. Each area page links to the original table with definitions, footnotes and additional measures. The extract omits individual cell flags. Check the official notes before interpreting a change.
 
-[Incident-based crime statistics, police services in British Columbia, table 35-10-0184](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018401). The English CSV is [35100184-eng.zip](https://www150.statcan.gc.ca/n1/tbl/csv/35100184-eng.zip). Open Government Licence – Canada. No API key. The release used for the first extract is 22 July 2026, covering 1998 to 2025. The page shows the date this extract was saved separately from that release date.
+| Coverage | Table |
+| --- | --- |
+| Atlantic provinces | [35-10-0178](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510017801) |
+| Quebec | [35-10-0179](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510017901) |
+| Ontario | [35-10-0180](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018001) |
+| Manitoba | [35-10-0181](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018101) |
+| Saskatchewan | [35-10-0182](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018201) |
+| Alberta | [35-10-0183](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018301) |
+| British Columbia | [35-10-0184](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018401) |
+| Territories | [35-10-0185](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018501) |
 
 ## Expand or customize
 
-Defaults live in [web/config.json](web/config.json). `services` are buttons. `violation` is the offence id the page opens on (`64` is property crime). The offence list and the police-service list both come from the extract. Typing Kitimat works even if Kitimat is not a button.
+Edit [web/config.json](web/config.json) for the initial region and offence, regional examples, cross-country shortcuts and search result limit. Use the region code, service ID and offence ID in the built region JSON. Copy a working selection from the page link. For example, add `"10"` to BC examples to include Abbotsford municipal. Service IDs are table-specific. Keep each with its region. Earlier published data remains in Git history.
 
-To keep another offence group, add its coordinate id and the labels in `scripts/refresh.py`, then refresh. Do not put the whole CSV in the repository. The download is about 325 MB and the page only needs the slim extract.
+For another offence, add its coordinate and labels to `VIOLATIONS` and `FULL` in `scripts/refresh.py`. Check definitions in all eight tables. Run the collector on Linux with Python 3.12, unzip and GNU grep. It downloads about 2.6 GB in total, reads each archive as a stream, checks coordinate labels and groups local rows by their metadata parent. Only a complete common release replaces the saved snapshots. If a table fails, retry once the full release is available.
 
 ```sh
 python3 scripts/refresh.py
+# Alternatively, save the eight ZIPs as 178.zip through 185.zip
+# and their table landing pages as 178.html through 185.html.
+STATCAN_DIR=/path/to/saved/files python3 scripts/refresh.py
 ```
 
-If the download is too small or the extract keeps too few cells, the previous edition stays published. The collector identifies Violation Sheet and its public URL to Statistics Canada when downloading the annual table. On GitHub, **Refresh crime extract** retrieves and validates the table on request and when the collector or its refresh workflow changes on `main`.
+The source publishes annually. In Actions, run **Refresh crime extract** for a new release. Changes to the collector or refresh workflow on main also trigger it. If a push already bundles a complete new import, the workflow tests and builds those files and saves the duplicate download. A manual run always fetches fresh data. No API key is needed. Keep only the compressed regional extracts and status under `web/data/`. The offline build expands them to ordinary JSON, preserves the original BC endpoint `data/sheet.json`, and generates regional directories, a national comparison file and `sitemap.xml`. The browser loads the selected region on demand. Place text stays local. The last selection is saved in browser storage. A shared URL identifies the region, service and offence.
 
-Publish by enabling **Settings → Pages → GitHub Actions** and pushing to `main`. Check `https://coolcode.ca/violationsheet/`. After it is up, copy `tool.json` into `data/tools.json` in [jsdyer/jsdyer.github.io](https://github.com/jsdyer/jsdyer.github.io) and run `scripts/sync_guides.py --tool violationsheet` there before regenerating the hub README.
+## Test and publish
 
 ```sh
 node --test tests/*.test.mjs
 python3 -m unittest discover -s tests -v
 python3 scripts/build.py
+python3 -m pip install -r tests/browser-requirements.txt
+python3 -m playwright install chromium
+python3 tests/browser_smoke.py
+python3 -m http.server 8000 --directory dist
 ```
+
+Enable **Settings → Pages → GitHub Actions** and push the reviewed changes to main. Check the deployed root, area pages and sitemap. Keep the listing and probe in [the CoolCode hub](https://github.com/jsdyer/jsdyer.github.io) aligned with `tool.json`, register `areas/` as the result directory, and run `scripts/sync_guides.py --tool violationsheet` before regenerating the hub README.

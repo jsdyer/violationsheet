@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { describe, findService, pointsFor, publishedEnds, rateChange } from "../web/model.mjs";
+import { matches, nationalRates, describe, findService, pointsFor, publishedEnds, rateChange } from "../web/model.mjs";
 
 const sheet = {
   years: [2023, 2024, 2025],
@@ -39,7 +39,7 @@ test("a real zero stays zero and a missing rate is not a change", () => {
   assert.equal(ends.previous, null);
   assert.equal(rateChange(ends.latest, ends.previous), null);
   assert.match(describe("Kitimat", "Property crime", ends.latest, ends.previous, 180), /0 property crime incidents/);
-  assert.match(describe("Kitimat", "Property crime", ends.latest, ends.previous, 180), /not called a rise or a fall/);
+  assert.match(describe("Kitimat", "Property crime", ends.latest, ends.previous, 180), /too few published rates/);
 });
 
 test("the sentence uses the previous published rate and the provincial rate", () => {
@@ -50,4 +50,15 @@ test("the sentence uses the previous published rate and the provincial rate", ()
   assert.match(sentence, /down .* from 2023/);
   assert.match(sentence, /180 per 100,000/);
   assert.doesNotMatch(sentence, /2024/);
+});
+
+test("regional rates sort published zero ahead of missing and retain labels",()=>{
+  const totals=[null,0,20].map((v,i)=>({code:String(i),values:{64:{2025:[1,v]}}}));
+  assert.deepEqual(nationalRates(totals,"64",2025).map(t=>t.rate),[20,0,null]);
+  assert.equal(matches([{name:"Montréal, Quebec"}],"montreal").length,1);
+  const prior=publishedEnds([{year:2021,rate:5},{year:2023,incidents:1},{year:2025,rate:3}]);
+  assert.equal(prior.previous.year,2021);
+  const text=describe("Halifax","Vehicle theft",prior.latest,prior.previous,0,"Nova Scotia");
+  assert.match(text,/Nova Scotia recorded 0/);
+  assert.doesNotMatch(text,/British Columbia/);
 });

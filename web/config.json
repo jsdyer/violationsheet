@@ -1,13 +1,18 @@
 {
-  "services": [
-    "Langley Township",
-    "Langley City",
-    "Vancouver, British Columbia, municipal",
-    "Surrey, British Columbia, municipal",
-    "Abbotsford, British Columbia, municipal",
-    "Burnaby",
-    "Richmond",
-    "British Columbia [59]"
+  "region": "BC",
+  "violation": "64",
+  "matchLimit": 12,
+  "trips": [
+    ["Langley Township property crime", "BC", "54", "64"],
+    ["Halifax property crime", "NS", "94", "64"],
+    ["Toronto vehicle theft", "ON", "200", "69"],
+    ["Montréal break-ins", "QC", "82", "65"],
+    ["Whitehorse mischief", "YT", "11", "81"]
   ],
-  "violation": "64"
+  "examples": {
+    "NL":["2","14"], "PE":["46","48"], "NS":["94","77","107"], "NB":["183","158","164"],
+    "QC":["82","107","115"], "ON":["200","9","38"], "MB":["32","5"], "SK":["13","12"],
+    "AB":["14","10","16"], "BC":["54","209","23","239","34","25"],
+    "YT":["11","10"], "NT":["55","37"], "NU":["68","79"]
+  }
 }
