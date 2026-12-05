@@ -1,6 +1,13 @@
 name: Refresh crime extract
 on:
+  schedule:
+    - cron: '17 15 * * 3'
   workflow_dispatch:
+    inputs:
+      force_full:
+        description: Download and validate all eight source archives even if unchanged
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -31,6 +38,8 @@ jobs:
         with:
           node-version: '24'
       - name: Refresh the crime extract
+        env:
+          FORCE_FULL: ${{ inputs.force_full }}
         run: |
           # A complete, newly committed import will already deploy through Pages.
           # Exercise its tests and build below without downloading the same 2.6 GB again.
@@ -40,8 +49,10 @@ jobs:
           done
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$bundled" = true ]; then
             echo "Testing the complete regional import included in this push."
-          else
+          elif [ "$FORCE_FULL" = true ]; then
             python3 scripts/refresh.py
+          else
+            python3 scripts/refresh.py --if-changed
           fi
       - name: Test
         run: |
@@ -57,7 +68,7 @@ jobs:
             git add web/data
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh crime extract'
             git push origin HEAD:main
-            gh workflow run pages.yml --ref main
+            gh workflow run pages.yml --ref main || { sleep 15; gh workflow run pages.yml --ref main; }
           elif [ "${GITHUB_RUN_ATTEMPT}" -gt 1 ]; then
-            gh workflow run pages.yml --ref main
+            gh workflow run pages.yml --ref main || { sleep 15; gh workflow run pages.yml --ref main; }
           fi

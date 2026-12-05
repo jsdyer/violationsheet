@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Stream eight Statistics Canada police-service tables into regional extracts."""
+import argparse
 import csv
+from email.utils import parsedate_to_datetime
 import gzip
 import io
 import json
@@ -51,16 +53,69 @@ FULL = {
     "149": "Total impaired driving",
     "231": "Total Drug violations",
 }
+USER_AGENT = {"User-Agent": "CoolCode Violation Sheet (+https://coolcode.ca/violationsheet/)"}
 
 
 def source(n):
     return f"https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=35100{n}01"
 
 
+def archive_source(n):
+    return f"https://www150.statcan.gc.ca/n1/tbl/csv/35100{n}-eng.zip"
+
+
 def fetch(url, path):
-    request = Request(url, headers={"User-Agent":"CoolCode Violation Sheet (+https://coolcode.ca/violationsheet/)"})
+    request = Request(url, headers=USER_AGENT)
     with urlopen(request, timeout=180) as response, path.open("wb") as out:
         shutil.copyfileobj(response, out)
+
+
+def release_date(path):
+    published = re.search(r'"datePublished"\s*:\s*"(\d{4}-\d\d-\d\d)"', path.read_text())
+    if published is None:
+        raise ValueError(f"No Statistics Canada release date in {path.name}")
+    return date.fromisoformat(published[1]).isoformat()
+
+
+def archive_modified(n):
+    request = Request(archive_source(n), headers=USER_AGENT, method="HEAD")
+    with urlopen(request, timeout=45) as response:
+        modified = response.headers.get("Last-Modified")
+        if response.headers.get_content_type() != "application/zip" or not modified:
+            raise ValueError(f"Could not verify the ZIP timestamp for table {n}")
+        result = parsedate_to_datetime(modified)
+        if result.tzinfo is None or result > datetime.now(timezone.utc):
+            raise ValueError(f"Invalid ZIP timestamp for table {n}")
+        return result
+
+
+def changes_available(folder, previous):
+    releases = set()
+    modified = []
+    for n in TABLES:
+        print("Checking", source(n), flush=True)
+        page = folder / f"{n}.html"
+        fetch(source(n), page)
+        releases.add(release_date(page))
+        modified.append(archive_modified(n))
+    if len(releases) != 1 or min(releases) < previous["released"]:
+        raise ValueError("Wait for a complete common release across all regions")
+    retrieved = datetime.fromisoformat(previous["retrieved"].replace("Z", "+00:00"))
+    return max(releases) > previous["released"] or max(modified) > retrieved
+
+
+def current_timestamp():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def status_bytes(status):
+    return (json.dumps(status, indent=2, ensure_ascii=False) + "\n").encode()
+
+
+def replace_file(path, content):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_bytes(content)
+    tmp.replace(path)
 
 
 def filter_rows(n, archive, dest):
@@ -80,8 +135,7 @@ def filter_rows(n, archive, dest):
 
 def parse(n, folder, retrieved, rows_path):
     pid = f"35100{n}"
-    page = (folder/f"{n}.html").read_text()
-    released = date.fromisoformat(re.search(r'"datePublished"\s*:\s*"(\d{4}-\d\d-\d\d)"', page)[1]).isoformat()
+    released = release_date(folder/f"{n}.html")
     with zipfile.ZipFile(folder/f"{n}.zip") as archive:
         metadata = list(csv.reader(io.StringIO(archive.read(pid+"_MetaData.csv").decode("utf-8-sig"))))
         with archive.open(pid+".csv") as raw:
@@ -149,33 +203,43 @@ def save(sheets, target):
                   regions=[dict(code=s["region"],name=s["name"],count=len(s["services"])-1,
                                 source=s["source"],table=s["table"]) for s in sheets])
     files = {s["region"]+".json.gz":gzip.compress(encode(s),mtime=0) for s in sheets}
-    files["status.json"] = (json.dumps(status,indent=2,ensure_ascii=False)+"\n").encode()
+    files["status.json"] = status_bytes(status | {"checked_at": current_timestamp()})
     for name,content in files.items():
-        path = target/name
-        tmp = path.with_suffix(".tmp")
-        tmp.write_bytes(content)
-        tmp.replace(path)
+        replace_file(target / name, content)
     print(f"Saved {count} local reporting areas through {through}")
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--if-changed", action="store_true", help="Check source metadata before downloading the ZIPs")
+    args = parser.parse_args()
+    target = ROOT / "web/data"
     with tempfile.TemporaryDirectory() as tmp:
         local = os.environ.get("STATCAN_DIR")
         folder = Path(local or tmp)
-        retrieved = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if args.if_changed and not local:
+            status_path = target / "status.json"
+            previous = json.loads(status_path.read_text())
+            if not changes_available(folder, previous):
+                replace_file(status_path, status_bytes(previous | {"checked_at": current_timestamp()}))
+                print("All eight source editions and archive timestamps are unchanged.")
+                return
+        retrieved = current_timestamp()
         sheets = []
         for n in TABLES:
             print("Reading",source(n),flush=True)
             archive = folder/f"{n}.zip"
             if not local:
-                fetch(source(n),folder/f"{n}.html")
-                fetch(f"https://www150.statcan.gc.ca/n1/tbl/csv/35100{n}-eng.zip",archive)
+                page = folder/f"{n}.html"
+                if not page.exists():
+                    fetch(source(n), page)
+                fetch(archive_source(n), archive)
             rows = Path(tmp)/"rows.csv"
             filter_rows(n,archive,rows)
             sheets.extend(parse(n,folder,retrieved,rows))
             if not local:
                 archive.unlink()
-        save(sheets, ROOT/"web/data")
+        save(sheets, target)
 
 
 if __name__=="__main__":

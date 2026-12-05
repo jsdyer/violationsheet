@@ -165,6 +165,7 @@ async function openRegion(code,key,v,storedName) {
     $("offence").value=v || config.violation;
     $("source").replaceChildren(anchor("Statistics Canada table "+sheet.table,sheet.source),
       ` · ${sheet.years[0]}–${sheet.years.at(-1)} · Released ${sheet.released} · Saved ${sheet.retrieved.slice(0,10)}`);
+    if (status.checked_at) $("source").append(` · Checked ${status.checked_at.slice(0,10)}`);
     $("service").disabled=$("offence").disabled=false;
     if (!$("national-offence").options.length) {
       $("national-offence").replaceChildren(...sheet.violations.map(o=>new Option(o.name,o.id)));

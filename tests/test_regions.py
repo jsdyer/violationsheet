@@ -1,19 +1,38 @@
 import gzip
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts"))
 from build import build
+import refresh
 from refresh import filter_rows, save
 
 
 class RegionTests(unittest.TestCase):
+    def test_source_check_detects_revised_zip_and_rejects_partial_release(self):
+        previous = {"released": "2026-07-22", "retrieved": "2026-12-04T22:32:04Z"}
+        old_archive = datetime(2026, 7, 22, tzinfo=timezone.utc)
+        new_archive = datetime(2026, 12, 5, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(refresh, "fetch"), \
+                patch.object(refresh, "archive_modified", return_value=old_archive) as modified, \
+                patch.object(refresh, "release_date", return_value="2026-07-22") as published:
+            folder = Path(tmp)
+            self.assertFalse(refresh.changes_available(folder, previous))
+            modified.side_effect = [new_archive] + [old_archive] * 7
+            self.assertTrue(refresh.changes_available(folder, previous))
+            modified.side_effect = None
+            published.side_effect = ["2027-07-21"] + ["2026-07-22"] * 7
+            with self.assertRaisesRegex(ValueError, "common release"):
+                refresh.changes_available(folder, previous)
+
     def test_archive_filter_keeps_rate_and_zero(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"source.zip"

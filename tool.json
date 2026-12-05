@@ -24,7 +24,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "cadence": "Annual",
+    "cadence": "Annual source editions, checked weekly",
     "detail": "Statistics Canada tables 35-10-0178 through 35-10-0185 supply annual incident counts and rates per 100,000 for 12 offence groups, including historical reporting areas.",
     "probes": [
       {
@@ -39,6 +39,12 @@
           ],
           "unit": "local reporting entries"
         }
+      },
+      {
+        "label": "Official tables checked",
+        "url": "https://coolcode.ca/violationsheet/data/status.json",
+        "path": ["checked_at"],
+        "precision": "minute"
       }
     ]
   }
