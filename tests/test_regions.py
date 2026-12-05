@@ -1,11 +1,10 @@
 import gzip
 import json
-from datetime import datetime, timezone
+from datetime import date
 from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 from xml.etree import ElementTree as ET
 import zipfile
 
@@ -17,21 +16,16 @@ from refresh import filter_rows, save
 
 
 class RegionTests(unittest.TestCase):
-    def test_source_check_detects_revised_zip_and_rejects_partial_release(self):
-        previous = {"released": "2026-07-22", "retrieved": "2026-12-04T22:32:04Z"}
-        old_archive = datetime(2026, 7, 22, tzinfo=timezone.utc)
-        new_archive = datetime(2026, 12, 5, tzinfo=timezone.utc)
-        with tempfile.TemporaryDirectory() as tmp, patch.object(refresh, "fetch"), \
-                patch.object(refresh, "archive_modified", return_value=old_archive) as modified, \
-                patch.object(refresh, "release_date", return_value="2026-07-22") as published:
-            folder = Path(tmp)
-            self.assertFalse(refresh.changes_available(folder, previous))
-            modified.side_effect = [new_archive] + [old_archive] * 7
-            self.assertTrue(refresh.changes_available(folder, previous))
-            modified.side_effect = None
-            published.side_effect = ["2027-07-21"] + ["2026-07-22"] * 7
-            with self.assertRaisesRegex(ValueError, "common release"):
-                refresh.changes_available(folder, previous)
+    def test_source_check_detects_corrections_and_rejects_partial_release(self):
+        previous = {"released": "2026-07-22", "retrieved": "2026-12-04T22:32:04Z", "through": 2025}
+        released = date(2026, 7, 22)
+        tables = dict.fromkeys(refresh.TABLES, (released, 2025, date.min))
+        self.assertFalse(refresh.changes_available(tables, previous))
+        tables[178] = released, 2025, date(2026, 12, 5)
+        self.assertTrue(refresh.changes_available(tables, previous))
+        tables[178] = date(2027, 7, 21), 2026, date.min
+        with self.assertRaisesRegex(ValueError, "common release"):
+            refresh.changes_available(tables, previous)
 
     def test_archive_filter_keeps_rate_and_zero(self):
         with tempfile.TemporaryDirectory() as tmp:

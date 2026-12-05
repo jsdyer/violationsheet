@@ -2,7 +2,6 @@
 """Stream eight Statistics Canada police-service tables into regional extracts."""
 import argparse
 import csv
-from email.utils import parsedate_to_datetime
 import gzip
 import io
 import json
@@ -54,6 +53,7 @@ FULL = {
     "231": "Total Drug violations",
 }
 USER_AGENT = {"User-Agent": "CoolCode Violation Sheet (+https://coolcode.ca/violationsheet/)"}
+METADATA_URL = "https://www150.statcan.gc.ca/t1/wds/rest/getCubeMetadata"
 
 
 def source(n):
@@ -77,31 +77,40 @@ def release_date(path):
     return date.fromisoformat(published[1]).isoformat()
 
 
-def archive_modified(n):
-    request = Request(archive_source(n), headers=USER_AGENT, method="HEAD")
+def source_versions():
+    ids = {f"35100{n}": n for n in TABLES}
+    body = json.dumps([{"productId": int(pid)} for pid in ids]).encode()
+    request = Request(METADATA_URL, data=body, headers={**USER_AGENT, "Content-Type": "application/json"})
+    print("Checking eight Statistics Canada tables through the Web Data Service", flush=True)
     with urlopen(request, timeout=45) as response:
-        modified = response.headers.get("Last-Modified")
-        if response.headers.get_content_type() != "application/zip" or not modified:
-            raise ValueError(f"Could not verify the ZIP timestamp for table {n}")
-        result = parsedate_to_datetime(modified)
-        if result.tzinfo is None or result > datetime.now(timezone.utc):
-            raise ValueError(f"Invalid ZIP timestamp for table {n}")
-        return result
+        entries = json.load(response)
+    versions = {}
+    for entry in entries:
+        cube = entry.get("object") or {}
+        n = ids.get(str(cube.get("productId")))
+        if entry.get("status") != "SUCCESS" or cube.get("responseStatusCode") != 0 or n is None or n in versions:
+            raise ValueError("Unexpected Statistics Canada table metadata")
+        released = datetime.fromisoformat(cube["releaseTime"]).date()
+        year = date.fromisoformat(cube["cubeEndDate"]).year
+        corrections = [date.fromisoformat(item["correctionDate"]) for item in cube.get("correction") or []]
+        versions[n] = released, year, max(corrections, default=date.min)
+    if versions.keys() != TABLES.keys():
+        raise ValueError("Missing Statistics Canada table metadata")
+    return versions
 
 
-def changes_available(folder, previous):
-    releases = set()
-    modified = []
-    for n in TABLES:
-        print("Checking", source(n), flush=True)
-        page = folder / f"{n}.html"
-        fetch(source(n), page)
-        releases.add(release_date(page))
-        modified.append(archive_modified(n))
-    if len(releases) != 1 or min(releases) < previous["released"]:
+def changes_available(versions, previous):
+    editions = {(released, year) for released, year, _ in versions.values()}
+    if len(editions) != 1:
         raise ValueError("Wait for a complete common release across all regions")
-    retrieved = datetime.fromisoformat(previous["retrieved"].replace("Z", "+00:00"))
-    return max(releases) > previous["released"] or max(modified) > retrieved
+    released, year = editions.pop()
+    old_release = date.fromisoformat(previous["released"])
+    if released < old_release or year < previous["through"]:
+        raise ValueError("Unexpected older Statistics Canada edition")
+    retrieved = date.fromisoformat(previous["retrieved"][:10])
+    return released > old_release or year > previous["through"] or any(
+        corrected > retrieved for _, _, corrected in versions.values()
+    )
 
 
 def current_timestamp():
@@ -133,9 +142,8 @@ def filter_rows(n, archive, dest):
             raise ValueError(f"Archive failed validation for {n}")
 
 
-def parse(n, folder, retrieved, rows_path):
+def parse(n, folder, retrieved, rows_path, released, expected_year=None):
     pid = f"35100{n}"
-    released = release_date(folder/f"{n}.html")
     with zipfile.ZipFile(folder/f"{n}.zip") as archive:
         metadata = list(csv.reader(io.StringIO(archive.read(pid+"_MetaData.csv").decode("utf-8-sig"))))
         with archive.open(pid+".csv") as raw:
@@ -143,6 +151,8 @@ def parse(n, folder, retrieved, rows_path):
     if metadata[1][1] != pid or metadata[1][6] != "Annual":
         raise ValueError("Unexpected table metadata")
     years = list(range(int(metadata[1][7][:4]), int(metadata[1][8][:4])+1))
+    if expected_year is not None and years[-1] != expected_year:
+        raise ValueError(f"Archive for table {n} does not match the published metadata")
     geos = {r[3]:r for r in metadata if len(r)>=8 and r[0]=="1" and r[3].isdigit()}
     roots = {k:TABLES[n][r[2].strip("[]")] for k,r in geos.items() if not r[4]}
     if set(roots.values()) != set(TABLES[n].values()):
@@ -217,26 +227,28 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         local = os.environ.get("STATCAN_DIR")
         folder = Path(local or tmp)
+        versions = source_versions() if not local else None
         if args.if_changed and not local:
             status_path = target / "status.json"
             previous = json.loads(status_path.read_text())
-            if not changes_available(folder, previous):
+            if not changes_available(versions, previous):
                 replace_file(status_path, status_bytes(previous | {"checked_at": current_timestamp()}))
-                print("All eight source editions and archive timestamps are unchanged.")
+                print("All eight published table editions are unchanged.")
                 return
         retrieved = current_timestamp()
         sheets = []
         for n in TABLES:
             print("Reading",source(n),flush=True)
             archive = folder/f"{n}.zip"
-            if not local:
-                page = folder/f"{n}.html"
-                if not page.exists():
-                    fetch(source(n), page)
+            if local:
+                released, year = release_date(folder/f"{n}.html"), None
+            else:
+                release, year, _ = versions[n]
+                released = release.isoformat()
                 fetch(archive_source(n), archive)
             rows = Path(tmp)/"rows.csv"
             filter_rows(n,archive,rows)
-            sheets.extend(parse(n,folder,retrieved,rows))
+            sheets.extend(parse(n,folder,retrieved,rows,released,year))
             if not local:
                 archive.unlink()
         save(sheets, target)
