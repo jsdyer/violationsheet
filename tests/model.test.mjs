@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { matches, nationalRates, describe, findService, pointsFor, publishedEnds, rateChange } from "../web/model.mjs";
+import { matches, nationalRates, describe, findService, pointsFor, publishedEnds, rateChange, yearPosition } from "../web/model.mjs";
 
 const sheet = {
   years: [2023, 2024, 2025],
@@ -61,4 +61,13 @@ test("regional rates sort published zero ahead of missing and retain labels",()=
   const text=describe("Halifax","Vehicle theft",prior.latest,prior.previous,0,"Nova Scotia");
   assert.match(text,/Nova Scotia recorded 0/);
   assert.doesNotMatch(text,/British Columbia/);
+});
+
+test("linked years preserve unavailable values and real zeros, defaulting to latest published", () => {
+  const points = pointsFor(sheet, "40", "64");
+  assert.equal(yearPosition(points, "2024"), 1);
+  assert.equal(yearPosition(points, "9999"), 2);
+  assert.equal(yearPosition(points.slice(0,2)), 0);
+  assert.equal(yearPosition(pointsFor(sheet, "88", "64")), 2);
+  assert.equal(yearPosition(pointsFor(sheet, "100", "64")), 2);
 });

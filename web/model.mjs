@@ -88,3 +88,11 @@ export function describe(serviceName, violationName, latest, previous, regionalR
   if (region && regionalRate != null) bits.push(`${region} recorded ${number(regionalRate)} per 100,000 that year.`);
   return bits.join(" ");
 }
+
+// Honour a requested year even when its value is zero or unavailable.
+export function yearPosition(points, requested) {
+  const position = points.findIndex(p => String(p.year) === String(requested));
+  if (position >= 0) return position;
+  const {latest} = publishedEnds(points);
+  return latest ? points.indexOf(latest) : points.length - 1;
+}

@@ -1,14 +1,15 @@
 // Both series use one zero-based scale. Isolated observations retain a marker.
-export function drawChart(chart, series) {
+export function drawChart(chart, series, inspect) {
   const width = Math.max(240, chart.clientWidth);
   const height = 260;
-  const left = 58, right = width-15, bottom = height-32, top = 15;
+  const left = 58, right = width-19, bottom = height-32, top = 15;
   const years = series[0].points.map(p => p.year);
   const values = series.flatMap(s => s.points.map(p => p.rate).filter(Number.isFinite));
   chart.replaceChildren();
+  chart.onclick = null;
   if (!values.length) {
     chart.textContent = "No rates are available for this selection.";
-    return;
+    return () => {};
   }
   const max = Math.max(1, ...values);
   const step = 10 ** Math.floor(Math.log10(max/4));
@@ -31,6 +32,9 @@ export function drawChart(chart, series) {
   const ticks = width<420 ? 2 : width<700 ? 4 : 6;
   const labels = new Set(Array.from({length:ticks+1},(_,i)=>years[Math.round(i*(years.length-1)/ticks)]));
   for (const year of labels) add(svg,"text",{x:x(year),y:bottom+21,"text-anchor":"middle"},String(year));
+  const cursor = add(svg, "line", {
+    y1:top, y2:bottom, stroke:"currentColor", opacity:0.65, "stroke-width":1.5
+  });
   for (const {points,label,regional} of series) {
     const color = regional ? "var(--comparison)" : "var(--lineplot)";
     let path="", pen="M";
@@ -48,4 +52,23 @@ export function drawChart(chart, series) {
       add(mark,"title",{},`${label} · ${p.year} · ${p.rate.toLocaleString("en-CA")} per 100,000`);
     }
   }
+  const rings = add(svg, "g", {"pointer-events":"none"});
+  chart.onclick = event => {
+    const bounds = svg.getBoundingClientRect();
+    const position = (event.clientX - bounds.left) * width / bounds.width;
+    const closest = years.reduce((best, year, i) =>
+      Math.abs(x(year)-position) < Math.abs(x(years[best])-position) ? i : best, 0);
+    inspect(closest);
+  };
+  return index => {
+    const pos = x(years[index]);
+    cursor.setAttribute("x1", pos);
+    cursor.setAttribute("x2", pos);
+    rings.replaceChildren();
+    for (const {points,regional} of series) {
+      if (points[index].rate == null) continue;
+      add(rings,"circle",{cx:pos,cy:y(points[index].rate),r:5.5,fill:"var(--surface)",
+        stroke:regional?"var(--comparison)":"var(--lineplot)", "stroke-width":3});
+    }
+  };
 }

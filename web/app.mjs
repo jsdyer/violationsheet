@@ -1,5 +1,5 @@
-import {describe, matches, nationalRates, pointsFor, publishedEnds, shortService} from "./model.mjs";
-import {drawChart} from "./chart.mjs";
+import {describe, matches, nationalRates, pointsFor, publishedEnds, shortService, yearPosition} from "./model.mjs?v=annual";
+import {drawChart} from "./chart.mjs?v=annual";
 
 const $ = id => document.getElementById(id);
 const memory = "coolcode:violationsheet:";
@@ -43,23 +43,79 @@ function choices(target, services) {
     $(target).append(button);
   }
 }
-function select(service) {
+function select(service,requested) {
   $("service").value=service.name;
   $("matches").textContent="";
   $("options").replaceChildren();
-  render(service);
+  render(service,requested);
 }
 function search() {
   if (!sheet) return;
   const results=matches(sheet.services,$("service").value);
   const visible=results.slice(0,config.matchLimit);
   $("matches").textContent = results.length ? `${results.length} matching entries. `+
-    (results.length>visible.length ? `Showing the first ${visible.length}. Narrow the search to see others.` : "Choose a matching area below.") : "";
+    (results.length>visible.length ? `Showing the first ${visible.length}. Narrow the search to see others.` : "Choose a matching area below.") : "No matching area. Try a shorter name or a different region.";
   choices("options",visible);
   // Never silently pick a different historical service for an ambiguous place name.
   render(results.find(s=>s.name===$("service").value) || (results.length===1 ? results[0] : null));
 }
-function render(service) {
+let moveCursor;
+function redraw() {
+  if (!series.length || $("result").hidden) return;
+  moveCursor = drawChart($("chart"), series, inspectYear);
+  moveCursor(Number($("cursor").value));
+}
+function inspectYear(index, save=true) {
+  if (!series.length || !selected) return;
+  const points = series.at(-1).points;
+  const point = points[index];
+  if (!point) return;
+  const {year, incidents, rate} = point;
+  const local = series.length > 1;
+  $("cursor").value = String(index);
+  const peer = local ? ", " + sheet.name + " rate " + fmt(series[0].points[index].rate) : "";
+  $("cursor").setAttribute("aria-valuetext",
+    year + ", incidents " + fmt(incidents) + ", rate " + fmt(rate) + peer + " per 100,000");
+  $("cursor-year").textContent = year;
+  $("cursor-count").textContent = fmt(incidents);
+  $("cursor-rate").textContent = fmt(rate);
+  $("regional-cell").hidden = !local;
+  $("rate-title").textContent = local ? "Service rate" : "Region rate";
+  $("zone-title").textContent = sheet.name + " rate";
+  $("cursor-zone").textContent = local ? fmt(series[0].points[index].rate) : "";
+  $("earlier").disabled = index === 0;
+  $("later").disabled = index === points.length-1;
+  $("see-row").textContent = "See " + year + " in table ↓";
+  $("across").textContent = "Compare regions in " + year + " ↓";
+  const rows = $("rows");
+  rows.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  rows.children[points.length-1-index].setAttribute("aria-current","true");
+  moveCursor(index);
+  const hash = link(sheet.region,selected.id,$("offence").value)+(save ? "&year="+year : "");
+  $("permalink").href = hash;
+  history.replaceState(null,"",hash);
+}
+$("cursor").oninput = event => inspectYear(Number(event.currentTarget.value));
+$("earlier").onclick = () => inspectYear(Number($("cursor").value)-1);
+$("later").onclick = () => inspectYear(Number($("cursor").value)+1);
+$("view-trend").onclick = () => {
+  $("area-name").focus({preventScroll:true});
+  $("area-name").scrollIntoView({block:"start"});
+};
+$("see-row").onclick = () => {
+  $("annual").open = true;
+  const row = $("rows").querySelector("[aria-current]");
+  row.focus({preventScroll:true});
+  row.scrollIntoView({block:"center"});
+};
+$("across").onclick = () => {
+  $("year").value = $("cursor-year").textContent;
+  $("national-offence").value = $("offence").value;
+  compare();
+  $("canada").focus({preventScroll:true});
+  $("canada").scrollIntoView({block:"start"});
+};
+function render(service,requested) {
   selected=service;
   $("result").hidden=!service;
   for (const b of document.querySelectorAll("#presets button,#options button"))
@@ -82,6 +138,7 @@ function render(service) {
   const regionRate=comparison.find(p=>p.year===latest?.year)?.rate;
   $("finding").textContent=describe(service.name,offence.name,latest,previous,regionRate,local?sheet.name:null)
     +(latest && latest.year<status.through ? ` This entry ends before ${status.through}. Check for another service covering this place.` : "");
+  $("area-name").textContent=label(service);
   const note=$("coverage");
   note.hidden=!local || !points.some(p=>p.rate===0);
   note.textContent="A published zero applies to this reporting entry. A service change can move incidents to another entry, so zero alone cannot tell you that the community had no incidents.";
@@ -98,22 +155,25 @@ function render(service) {
   $("measure").textContent=offence.name+" · incidents per 100,000 residents";
   $("legend").replaceChildren(element("span","● Solid line · "+label(service)));
   if (local) $("legend").append(element("span","■ Dashed line · "+sheet.name));
-  drawChart($("chart"),series);
+  $("cursor").max=points.length-1;
   $("table-caption").textContent=label(service)+" · "+offence.full+" · annual rates per 100,000";
+  $("table-caption").append(" · ",anchor("Statistics Canada table "+sheet.table,sheet.source));
   $("regional").hidden=!local;
   $("regional").textContent=sheet.name+" rate";
   $("rows").replaceChildren();
   for (let i=points.length-1;i>=0;i--) {
     const p=points[i], tr=document.createElement("tr");
+    tr.tabIndex=-1;
     const values=[String(p.year),fmt(p.incidents),fmt(p.rate)];
     if (local) values.push(fmt(comparison[i].rate));
     for (const value of values) tr.append(element("td",value));
     $("rows").append(tr);
   }
-  const hash=link(sheet.region,service.id,v);
-  $("permalink").href=hash;
+  const index = yearPosition(points,requested);
+  $("cursor").value = String(index);
+  redraw();
+  inspectYear(index, String(points[index].year) === requested);
   $("directory").href="./areas/"+sheet.region.toLowerCase()+"/";
-  history.replaceState(null,"",hash);
   remember("region",sheet.region);
   remember("service",service.name);
   remember("offence",v);
@@ -124,7 +184,7 @@ function compare() {
   const max=Math.max(1,...rates.map(r=>r.rate || 0));
   $("ranking").replaceChildren();
   for (const row of rates) {
-    const item=anchor("",link(row.code,row.total,v));
+    const item=anchor("",link(row.code,row.total,v)+"&year="+$("year").value);
     const bar=element("span","");
     bar.className="track";
     const fill=element("span","");
@@ -134,7 +194,7 @@ function compare() {
     $("ranking").append(item);
   }
 }
-async function openRegion(code,key,v,storedName) {
+async function openRegion(code,key,v,storedName,requested) {
   const ticket=++serial;
   sheet=null;
   selected=null;
@@ -175,11 +235,12 @@ async function openRegion(code,key,v,storedName) {
     const invalid=!service || !$("offence").value;
     if (!$("offence").value) $("offence").value=config.violation;
     $("national-offence").value=$("offence").value;
+    if (sheet.years.some(y=>String(y)===requested)) $("year").value=requested;
     compare();
     if (invalid) {
       selected=null;
       $("finding").textContent="That selection is unavailable in this edition. Choose a local example.";
-    } else select(service);
+    } else select(service,requested);
   } catch {
     if (ticket===serial) $("finding").textContent="This regional extract could not load. Reload the page or use the directory above.";
   }
@@ -190,7 +251,7 @@ function follow(initial=false) {
   const saved=!params.has("region");
   const start=location.hash;
   openRegion(params.get("region") || recall("region") || config.region,params.get("service"),
-    params.get("offence") || (saved && recall("offence")),saved && recall("service")).then(()=>{
+    params.get("offence") || (saved && recall("offence")),saved && recall("service"),params.get("year")).then(()=>{
       if (start==="#canada") $("canada").scrollIntoView();
       else if (!initial || params.has("region")) $("finder-title").scrollIntoView();
     });
@@ -202,12 +263,12 @@ async function main() {
   $("region").onchange=()=>openRegion($("region").value,null,$("offence").value);
   $("service").oninput=search;
   $("offence").onchange=()=>{
-    if (sheet && selected) render(selected);
+    if (sheet && selected) render(selected,new URLSearchParams(location.hash.slice(1)).get("year"));
     $("national-offence").value=$("offence").value;
     compare();
   };
   $("national-offence").onchange=$("year").onchange=compare;
-  new ResizeObserver(()=>{if (series.length && !$("result").hidden) drawChart($("chart"),series);}).observe($("chart"));
+  new ResizeObserver(redraw).observe($("chart"));
   addEventListener("hashchange",()=>follow());
   $("trips").onclick=$("ranking").onclick=e=>{
     const a=e.target.closest("a");

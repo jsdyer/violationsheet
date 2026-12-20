@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import os
 import shutil
 import tempfile
 import threading
@@ -24,7 +25,7 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
+                browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
                 page = browser.new_page(viewport={"width": 1280, "height": 1000})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
@@ -53,10 +54,35 @@ def main():
                 assert page.locator("#source a").get_attribute("href").endswith("3510017801")
                 assert page.locator("#rows tr").count()>=28
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                # These zeros represent the Halifax break in coverage.
+                page.locator("#view-trend").click()
+                assert page.locator("#area-name").evaluate("node=>document.activeElement===node")
+                cursor = page.locator("#cursor")
+                cursor.press("Home")
+                assert page.locator("#cursor-year").inner_text() == "1998"
+                assert page.locator("#earlier").is_disabled()
+                for _ in range(9):
+                    cursor.press("ArrowRight")
+                assert page.locator("#cursor-year").inner_text() == "2007"
+                assert page.locator("#cursor-count").inner_text() == "0"
+                page.locator("#later").click()
+                assert page.locator("#cursor-count").inner_text() == "17,734"
+                assert page.locator("#cursor-rate").inner_text() == "4,547.47"
+                page.locator("#see-row").click()
+                row = page.locator("#rows tr[aria-current=true]")
+                assert row.locator("td").first.inner_text() == "2008"
+                assert row.evaluate("tr=>document.activeElement===tr")
+                assert page.locator("#table-caption a").get_attribute("href").endswith("3510017801")
+                assert "year=2008" in page.locator("#permalink").get_attribute("href")
                 url = page.url
                 page.reload()
                 page.wait_for_selector('#coverage a[href*="service=78"]')
                 assert page.url==url
+                assert page.locator("#cursor-year").inner_text() == "2008"
+                page.locator("#earlier").click()
+                page.locator("#across").click()
+                assert page.locator("#year").input_value() == "2007"
+                assert page.locator("#national-offence").input_value() == "64"
                 page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
                 page.select_option("#year","2005")
                 page.select_option("#national-offence","69")
@@ -64,6 +90,10 @@ def main():
                 page.wait_for_function("document.querySelector('#legend').textContent.includes('Nunavut total')")
                 assert page.locator("#chart path").count()==1
                 assert page.locator("#offence").input_value()=="69"
+                assert page.locator("#cursor-year").inner_text() == "2005"
+                assert page.locator("#regional-cell").is_hidden()
+                page.locator("#chart svg").click(position={"x": 58, "y": 70})
+                assert page.locator("#cursor-year").inner_text() == "1998"
                 for code in page.locator("#region option").evaluate_all("opts=>opts.map(o=>o.value)"):
                     page.select_option("#region",code)
                     page.wait_for_function("code=>location.hash.includes('region='+code) && !document.querySelector('#result').hidden",arg=code)

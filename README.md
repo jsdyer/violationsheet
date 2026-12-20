@@ -6,6 +6,12 @@
 Try Halifax property crime or Toronto vehicle theft. The solid line follows your selection and the dashed line shows its province or territory. Open the annual table for exact counts. Compare all 13 regions for any year further down. Gaps mean a rate was unavailable.
 <!-- /coolcode:guide -->
 
+## Follow a year
+
+[Open Halifax property crime in 2007](https://coolcode.ca/violationsheet/#region=NS&service=94&offence=64&year=2007). Move forward one year and read the coverage note. The change reflects a switch in reporting entries. Use the chart, year slider or arrow buttons to inspect the published count and rate alongside the rate for the same province or territory.
+
+The table shortcut opens and highlights that year's row, with a link to the corresponding Statistics Canada table. The regional comparison shortcut carries the year and offence into the list of 13 regions. Selecting a region opens its trend with that year selected. A shared comparison can include an optional `year` in the URL fragment. Links without a year still start at the most recent published observation.
+
 ## Reading the figures
 
 [Halifax Metropolitan Area, municipal](https://coolcode.ca/violationsheet/#region=NS&service=94&offence=64) recorded 20,256 property crime incidents in 2025. Its published rate of 3,917.12 per 100,000 compares with 3,564.71 for Nova Scotia. The metropolitan entry contains zeros through 2007. The separate Halifax municipal and Halifax County RCMP entries both recorded property crime in 2007 and switched to zero in 2008. Treat this as a coverage break. The explorer links the three series and preserves each published value. Check the service and last year before comparing places.

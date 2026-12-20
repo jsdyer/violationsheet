@@ -6,7 +6,7 @@
   <meta name="description" content="{{DESCRIPTION}}">
   <title>Canadian Police-Reported Crime Rates by Province and Police Service · CoolCode</title>
   <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./app.mjs?v=annual"></script>
   {{VISIT_COUNTER}}
 <link rel="canonical" href="https://coolcode.ca/violationsheet/">
 <meta property="og:type" content="website">
@@ -17,15 +17,17 @@
 </head>
 <body data-tool-id="{{TOOL_ID}}">
   <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source & instructions ↗</a></header>
+  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source & instructions</a></header>
   <main id="main">
-    <p class="eyebrow">Statistics Canada · All ten provinces and three territories</p>
+    <div class="masthead">
+    <p class="eyebrow">Statistics Canada <span>·</span> Police-reported crime</p>
     <h1>{{TITLE}}</h1>
-    <p class="intro">{{DESCRIPTION}}</p>
-    <p><a href="./areas/">Browse all police services by region</a> · <a href="#canada">Compare all provinces and territories ↓</a></p>
-    <section aria-labelledby="finder-title">
-      <h2 id="finder-title">How has reported crime changed here?</h2>
-      <nav class="chips" id="trips" aria-label="Start with an example"></nav>
+    <p class="intro">Compare local crime rates with the rates for a province or territory, year by year.</p>
+    </div>
+    <p class="jump"><a href="./areas/">Browse all police services by region</a> <a href="#canada">Compare all provinces and territories ↓</a></p>
+    <section class="explorer" aria-labelledby="finder-title">
+      <div class="finder">
+      <h2 id="finder-title">Choose an area</h2>
       <div class="controls">
         <div class="field"><label for="region">Province or territory</label><select id="region"></select></div>
         <div class="field grow">
@@ -34,17 +36,39 @@
         </div>
         <div class="field"><label for="offence">Offence group</label><select id="offence"></select></div>
       </div>
-      <div class="chips" id="presets" aria-label="Local examples"></div>
       <p id="matches"></p><div id="options" class="chips"></div>
-      <p id="finding" role="status" aria-live="polite">Reading the crime table.</p>
+
+      <button id="view-trend" type="button">View this trend ↓</button>
+      <div class="chips" id="presets" aria-label="Local examples"></div>
+      <h3>Examples across Canada</h3>
+      <nav class="chips" id="trips" aria-label="Start with an example"></nav>
+      </div>
+      <div class="report">
       <div id="result" hidden>
-        <aside id="coverage" hidden></aside>
-        <h2 id="measure">Reported incidents per 100,000 residents</h2>
+        <h2 id="area-name" tabindex="-1"></h2>
+        <p id="measure">Reported incidents per 100,000 residents</p>
+        <div class="readout" id="readout">
+          <div><span>Year</span><strong id="cursor-year"></strong></div>
+          <div><span>Incidents</span><strong id="cursor-count"></strong></div>
+          <div><span id="rate-title">Selected rate</span><strong id="cursor-rate"></strong></div>
+          <div id="regional-cell"><span id="zone-title"></span><strong id="cursor-zone"></strong></div>
+        </div>
         <p id="legend"></p>
         <div id="chart" class="chart" aria-hidden="true"></div>
-        <p>Gaps mean no rate was available. Zero means the table gives zero for that entry. Check service boundaries before comparing years.</p>
+        <p class="hint">Select a year on the chart or move the slider.</p>
+        <div class="scrubber">
+          <button id="earlier" aria-label="Previous year">←</button>
+          <input type="range" id="cursor" aria-label="Year on chart">
+          <button id="later" aria-label="Next year">→</button>
+        </div>
+        <div class="shortcuts">
+          <button id="see-row">Find year in table ↓</button>
+          <button id="across">Compare regions ↓</button>
+        </div>
+        <aside id="coverage" hidden></aside>
+        <p class="caveat">Gaps mean no rate was available. Zero means the table gives zero for that entry. Check service boundaries before comparing years.</p>
         <a id="permalink">Link to this comparison</a> · <a id="directory">All services here</a>
-        <details><summary>See annual counts and rates</summary>
+        <details id="annual"><summary>See annual counts and rates</summary>
           <div class="table-wrap"><table>
             <caption id="table-caption"></caption>
             <thead><tr><th>Year</th><th>Incidents</th><th>Selected rate</th><th id="regional"></th></tr></thead>
@@ -52,21 +76,23 @@
           </table></div>
         </details>
       </div>
+      <p id="finding" role="status" aria-live="polite">Reading the crime table.</p>
       <p id="source"></p>
       <noscript>Open the <a href="./areas/">regional tables</a> without JavaScript.</noscript>
+      </div>
     </section>
-    <section id="canada">
+    <section id="canada" tabindex="-1">
       <h2>How do the provinces and territories compare?</h2>
       <div class="controls">
         <div class="field"><label for="national-offence">Offence group</label><select id="national-offence"></select></div>
         <div class="field"><label for="year">Year</label><select id="year"></select></div>
       </div>
-      <p>Reported incidents per 100,000 residents. Choose a region to see its full trend. Reporting practices, population size and service boundaries affect comparisons.</p>
+      <p>Reported incidents per 100,000 residents. Choose a region to open the same year on its trend line. Reporting practices, population size and service boundaries affect comparisons.</p>
       <div id="ranking"></div>
     </section>
     <aside><strong>Reading these figures.</strong> Police records cover incidents that come to police attention. A local service can cover several communities, or share a city with another service. Historical entries may end when boundaries or reporting arrangements change. Offence groups can overlap.</aside>
     <p>Source · Statistics Canada, incident-based crime statistics, reproduced under the <a href="https://www.statcan.gc.ca/en/reference/licence">Statistics Canada Open Licence</a>. The extract omits cell flags. Consult the linked source table for notes and revisions.</p>
-    <p>Place searches run in this browser. Choosing a region loads its saved Statistics Canada extract from CoolCode. Your last selection stays in this browser. Shared links include region, service and offence identifiers.</p>
+    <p>Place searches run in this browser. Choosing a region loads its saved Statistics Canada extract from CoolCode. Your last selection stays in this browser. Shared links include the region, service and offence, plus the year if selected.</p>
   </main>
   <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
 </body>
