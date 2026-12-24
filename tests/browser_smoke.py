@@ -107,6 +107,36 @@ def main():
                 plain.goto(base+"areas/ns/")
                 assert plain.locator('a[href*="service=94&offence=64"]').count()==1
                 assert plain.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.goto(base+"metros/#one=19&two=1&offence=69&edition=0&end=2025")
+                page.wait_for_selector('#stats strong')
+                assert page.locator("#stats strong").first.inner_text()=="237.95"
+                assert "83,652" in page.locator("#stats").inner_text()
+                assert page.locator("#rows tr").count()==10
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.click("#back")
+                assert page.locator("#stats strong").first.inner_text()=="324.74"
+                page.select_option("#one","6")
+                page.select_option("#offence","79")
+                assert "Halifax began" in page.locator("#coverage").inner_text()
+                page.reload()
+                page.wait_for_selector("#stats strong")
+                assert "2024" in page.locator("#selected").inner_text()
+                with page.expect_download() as captured:
+                    page.click("#csv")
+                assert "2143" in captured.value.path().read_text()
+                page.select_option("#one","52")
+                page.select_option("#end","2020")
+                assert page.locator("#stats strong").first.inner_text()=="—"
+                for w in [390,1280]:
+                    page.set_viewport_size({"width":w,"height":1050})
+                    page.goto(base+"metros/#one=19&two=1&offence=69&edition=0&end=2025")
+                    page.reload()
+                    page.wait_for_selector("#stats strong")
+                    page.evaluate("scrollTo(0,0)")
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    page.screenshot(path=str(screenshots / f"metros{w}.png"))
+                page.locator("#local a").first.click()
+                page.wait_for_function("location.hash.includes('service=200')")
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, a service beyond the shortcuts, safe text and mobile layout")

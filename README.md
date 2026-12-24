@@ -3,8 +3,17 @@
 [Compare Canadian police-reported crime](https://coolcode.ca/violationsheet/) or [browse services by province and territory](https://coolcode.ca/violationsheet/areas/). All ten provinces and three territories have coverage. The July 22, 2026 edition spans 1998–2025 with 1,945 local entries, including former services. Individual histories can be shorter.
 
 <!-- coolcode:guide -->
-Try Halifax property crime or Toronto vehicle theft. The solid line follows your selection and the dashed line shows its province or territory. Open the annual table for exact counts. Compare all 13 regions for any year further down. Gaps mean a rate was unavailable.
+Try Halifax property crime or Toronto vehicle theft. The solid line follows your selection and the dashed line shows its province or territory. Open the annual table for exact counts. Compare all 13 regions for any year further down. Open Metro crime trends to compare vehicle theft, shoplifting and extortion across police-defined metropolitan areas. Gaps mean a rate was unavailable.
 <!-- /coolcode:guide -->
+
+## Metro crime trends
+
+[Compare metro histories](https://coolcode.ca/violationsheet/metros/) or [open Toronto and Canada in 2025](https://coolcode.ca/violationsheet/metros/#one=19&two=1&offence=69&end=2025&year=2025&edition=0). The separate metro explorer uses [Statistics Canada table 35-10-0177-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510017701) under the [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/reference/licence). The first saved edition covers 1998–2025 with 40 metropolitan areas, two provincial parts of Ottawa–Gatineau, Canada and all 13 provinces and territories. A specific area may have shorter coverage. The military police row is outside this comparison.
+
+- The five-year chart uses the published rate per 100,000. Select a year to see counts, rates and annual changes. The longer windows keep earlier gaps. Changes divide the difference in rates by the previous year’s published rate, giving no result when either rate is missing or the prior rate was zero. The table and CSV cover both selected areas. Blank figures in the CSV carry the source status when one was supplied.
+- Motor vehicle theft is category 220. New violent theft code 1435 is excluded. Shoplifting of $5,000 or under (2143) matches the [2025 headline](https://www150.statcan.gc.ca/n1/daily-quotidien/260722/dq260722a-eng.htm). Over $5,000 (2133) is a separate series. Extortion is code 1620. Distinct shoplifting coding began partway through 2008. Halifax’s 2021 retail theft reclassification and Saint John’s 2024–25 records transition deserve particular care.
+- Metro boundaries reflect policing coverage. The links to selected local vehicle theft histories never substitute those figures for a metro total. Ottawa–Gatineau and its provincial parts overlap. Police reports, insurance claims and recoveries are different measures.
+- Editions are selectable. Each [archive entry](https://coolcode.ca/violationsheet/data/metros.json) identifies the source URL, SHA-256 digest, coverage and capture date. The browser requests the selected edition. Calculations and exports stay local. Shared URLs identify the comparison and edition.
 
 ## Follow a year
 
@@ -34,6 +43,11 @@ Statistics Canada, incident-based police service tables, under the [Statistics C
 | Territories | [35-10-0185](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018501) |
 
 ## Expand or customize
+
+For the metro view, edit [metros.json](metros.json). Set default_area to the geography coordinate and default_violation to the offence coordinate from the archive. For example, use area 6 and offence 79 for Halifax shoplifting of $5,000 or under. All published areas in the extract work without presets. Add another coordinate to measures with its exact source label including the code in brackets and a short display name. Municipal shortcuts map a metro coordinate to a regional code and a service identifier. Check the underlying police service name before adding a link.
+
+Run `python3 scripts/metros.py` from the repository root with Python 3.12 and curl. To replay a local source without advancing the latest online check, pass `--zip PATH` pointing to 35100177-eng.zip. The collector streams the bulk CSV, verifies offence codes, years, labels, units and missing values, and retains previous files in web/data/metros/. Include that directory and web/data/metros.json in the existing weekly workflow’s data commit. Monitor its checked date separately. Run the test and publish steps below and verify both the /metros/ route and its sitemap entry. For Jeffrey Dyer verify both Git email fields as 911357+jsdyer@users.noreply.github.com.
+
 
 Edit [web/config.json](web/config.json) for the initial region and offence, regional examples, cross-country shortcuts and search result limit. Use the region code, service ID and offence ID in the built region JSON. Copy a working selection from the page link. For example, add `"10"` to BC examples to include Abbotsford municipal. Service IDs are table-specific. Keep each with its region. Earlier published data remains in Git history.
 

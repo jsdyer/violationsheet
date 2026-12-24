@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compare motor vehicle theft, shoplifting and extortion in Canadian metros · Violation Sheet</title>
+<meta name="description" content="Track police-reported motor vehicle theft, shoplifting and extortion in Canada. Compare metro rates, annual incident counts and five-year trends.">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://coolcode.ca/violationsheet/metros/">
+<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><a href="../">← Violation Sheet</a><a href="../areas/">Local police services</a><a href="#notes">Sources</a></header>
+<main id="main">
+<div class="masthead"><p class="eyebrow">Statistics Canada · Incident-based reporting</p>
+<h1>Metro crime trends</h1>
+<p class="intro">Did vehicle theft, shoplifting and extortion move in the same direction? Compare police-reported incidents in two places and follow the rates per 100,000 residents.</p>
+<p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p></div>
+<p id="message" role="status">Reading the annual reports…</p>
+<noscript>Turn on JavaScript for the comparison. The original source is linked below.</noscript>
+<div id="tool" hidden>
+<section class="explorer">
+<div class="finder"><h2>Choose two areas</h2>
+<div class="controls">
+<label>First area<select id="one"></select></label>
+<label>Second area<select id="two"></select></label>
+<label>Violation<select id="offence"></select></label>
+<label>Trend length<select id="window"><option value="5">Five years</option><option value="10">Ten years</option><option value="0">All available years</option></select></label>
+<label>Ending year<select id="end"></select></label>
+<label>Saved edition<select id="edition"></select></label>
+</div><p id="asof" class="hint"></p></div>
+<div class="report">
+<h2 id="metric"></h2>
+<p id="scale">Annual incidents per 100,000 residents</p>
+<div id="legend"></div>
+<div id="chart" class="chart" aria-label="Annual rates. Select a year with the slider to see counts and rates."></div>
+<div class="scrubber"><button id="back" aria-label="Previous year">←</button><input type="range" min="0" id="cursor" aria-label="Inspect year"><button id="forward" aria-label="Next year">→</button></div>
+<div aria-live="polite"><h3 id="selected"></h3><div id="stats"></div></div>
+<p class="hint">Select a point or move the slider. Each change compares the rate with the previous year. Gaps indicate missing observations.</p>
+<div class="shortcuts"><a id="share" href="./">Link to this comparison</a><button id="csv">Download CSV</button></div>
+</div>
+</section>
+<div id="coverage"></div>
+<section class="report" id="tiles"><h2 id="compare"></h2><p>Choose an offence to chart it above. Each panel shows the rate per 100,000 residents, the number of incidents and the annual change in the rate.</p>
+<div id="snapshots"></div><div id="local"></div>
+<details id="annual"><summary>Annual counts and rates for both areas</summary><div class="table-wrap" tabindex="0"><table>
+<thead><tr><th>Year</th><th>Area</th><th>Incidents</th><th>Rate per 100,000</th><th>Annual rate change</th></tr></thead>
+<tbody id="rows"></tbody></table></div></details>
+</section></div>
+<section id="notes"><h2>Reading these reports</h2>
+<p>The police-reported rates use populations adjusted for policing boundaries. They may differ from census boundaries and from a single municipal police service. Ottawa–Gatineau is reported as a combined area and two provincial parts. Avoid adding overlapping areas or categories.</p>
+<p>Reports describe incidents recorded by police. Insurance claims, recovered vehicles, convictions and unreported crimes are separate measures. Coverage changes, classification, reporting technology and population estimates can affect trends. The source can revise earlier years.</p>
+<p>Shoplifting is reported separately for amounts of $5,000 or under and over $5,000. For the under-or-equal series, the 2025 Canada count matches the <a href="https://www150.statcan.gc.ca/n1/daily-quotidien/260722/dq260722a-eng.htm">national release’s</a> shoplifting headline. Older records can be difficult to compare because separate collection began partway through 2008. We preserve the published cells.</p>
+<p>The published rate is used directly. Percentage change is 100 times the difference in rates divided by the prior rate. An unavailable rate or a zero prior rate gives no percentage change. A recorded zero stays zero.</p>
+<p><a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510017701">Statistics Canada table 35-10-0177-01 and notes</a> · <a href="https://www150.statcan.gc.ca/n1/tbl/csv/35100177-eng.zip">Full ZIP</a> · <a href="../data/metros.json">Archive index</a> · <a href="https://www.statcan.gc.ca/en/reference/licence">Statistics Canada Open Licence</a>.</p>
+<p>The browser loads the selected public edition. Calculations and CSV downloads stay local. The comparison link includes the two areas, offence, edition, dates and trend length. Following an external source link visits its publisher.</p></section>
+</main><footer>By Jeffrey Dyer · <a href="https://coolcode.ca/">CoolCode.ca</a> · <a href="https://github.com/jsdyer/violationsheet">Source code</a> · <a href="https://coolcode.ca/report/?tool=violationsheet">Report an issue</a></footer></body></html>

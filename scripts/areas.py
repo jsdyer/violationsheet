@@ -37,7 +37,25 @@ def directories(stage):
     data = stage/"data"
     status = json.loads((data/"status.json").read_text())
     config = json.loads((stage/"config.json").read_text())
-    routes = ["","areas/"]
+    routes = ["","areas/","metros/"]
+    archive = json.loads((data/"metros.json").read_text())
+    for saved in archive["editions"]:
+        if not (data/saved["file"]).is_file():
+            raise ValueError("Missing metro edition")
+    src = archive["source"]
+    edition = archive["editions"][-1]
+    meta = {"@context":"https://schema.org","@type":"Dataset","name":"Incident-based crime statistics by detailed violations",
+            "url":src,"identifier":"35-10-0177-01","description":"Police-reported incident counts and rates by geography.",
+            "creator":{"@type":"Organization","name":"Statistics Canada"},"spatialCoverage":"Canada",
+            "temporalCoverage":str(edition["start"])+"/"+str(edition["through"])}
+    page_path = stage/"metros/index.html"
+    script = '<script type="application/ld+json">'+json.dumps(meta).replace("<","\\u003c")+'</script>'
+    page_path.write_text(page_path.read_text().replace("</head>",script+"</head>"))
+    for region,service in archive["municipal"].values():
+        sheet = json.loads(gzip.decompress((data/(region+".json.gz")).read_bytes()))
+        if "69" not in sheet["cells"].get(service,{}):
+            raise ValueError("Review local vehicle theft link")
+
     entries = []
     totals = []
     pending = {(code,key,v) for _,code,key,v in config["trips"]}

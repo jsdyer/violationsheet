@@ -58,7 +58,8 @@ class RegionTests(unittest.TestCase):
             build(root)
             dist=root/"dist"
             urls={entry[0].text for entry in ET.parse(dist/"sitemap.xml").getroot()}
-            self.assertEqual(len(urls),15)
+            self.assertEqual(len(urls),16)
+            self.assertIn("https://coolcode.ca/violationsheet/metros/",urls)
             status=json.loads((dist/"data/status.json").read_text())
             self.assertEqual(len(status["regions"]),13)
             self.assertEqual(sum(r["count"] for r in status["regions"]),status["services"])

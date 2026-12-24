@@ -1,7 +1,7 @@
 {
   "id": "violationsheet",
   "title": "Violation Sheet",
-  "description": "Explore police-reported crime across Canada. Compare local trends with provincial or territorial rates, or compare all 13 regions in one year.",
+  "description": "Compare police-reported crime across Canada by police service, province or territory. Explore motor vehicle theft, shoplifting and extortion in metro areas.",
   "category": "places",
   "tags": [
     "canada",
@@ -15,7 +15,11 @@
     "territories",
     "crime rates",
     "property crime",
-    "vehicle theft"
+    "vehicle theft",
+    "shoplifting",
+    "extortion",
+    "metro crime",
+    "auto theft"
   ],
   "icon": "gavel",
   "url": "/violationsheet/",
@@ -25,7 +29,7 @@
   "data_info": {
     "mode": "snapshot",
     "cadence": "Annual source editions, checked weekly",
-    "detail": "Statistics Canada tables 35-10-0178 through 35-10-0185 supply annual incident counts and rates per 100,000 for 12 offence groups, including historical reporting areas.",
+    "detail": "Statistics Canada tables 35-10-0177 through 35-10-0185 supply annual police-reported incident counts and rates for metropolitan areas, regions and local police services.",
     "probes": [
       {
         "label": "Extract",
@@ -43,8 +47,17 @@
       {
         "label": "Official tables checked",
         "url": "https://coolcode.ca/violationsheet/data/status.json",
-        "path": ["checked_at"],
+        "path": [
+          "checked_at"
+        ],
         "precision": "minute"
+      },
+      {
+        "label": "Metro extract checked",
+        "url": "https://coolcode.ca/violationsheet/data/metros.json",
+        "path": [
+          "checked"
+        ]
       }
     ]
   }

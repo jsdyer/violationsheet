@@ -1,0 +1,26 @@
+#metric{margin-bottom:.2rem}#scale{margin:0;font-weight:600}
+.masthead{padding-bottom:1rem}
+.explorer{border-top:3px solid var(--ink)}
+label{min-width:0}select{margin-top:4px;text-overflow:ellipsis;max-width:100%}
+#stats,#snapshots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#stats>div{font-size:.9rem;padding:12px;background:var(--tint);border-left:5px solid var(--lineplot)}
+#stats>div+div{border-color:var(--comparison);background:var(--warning)}
+#stats strong,#snapshots strong{font:700 1.7rem/1.4 system-ui;letter-spacing:-.04em;display:block}
+#stats span,#snapshots span{display:block;font-size:.9rem}
+#stats b,#snapshots b{font-size:.91rem}
+#stats,#snapshots,#rows{font-variant-numeric:tabular-nums}
+#coverage{margin-bottom:24px;padding-left:14px;border-left:4px solid var(--comparison)}
+#tiles{background:var(--surface);border-top:3px solid var(--ink)}
+#snapshots{grid-template-columns:repeat(4,minmax(0,1fr))}
+#snapshots button{display:flex;flex-direction:column;text-align:left;font-weight:400;overflow-wrap:anywhere}
+#snapshots button[aria-pressed=true]{background:var(--tint);border-color:var(--lineplot)}
+#local{display:flex;gap:8px 20px;flex-wrap:wrap;margin:17px 0}
+#notes{max-width:800px;margin:36px auto}
+.shortcuts{align-items:center;margin-bottom:0}
+#rows td{white-space:nowrap}
+#stats>div,#stats strong,#snapshots button{min-width:0;overflow-wrap:anywhere}
+#legend span:first-child:before,#legend span+span:before{content:'';display:inline-block;width:24px;border-top:3px solid;margin:0 6px 4px 0}
+#legend span+span:before{border-top-style:dashed}
+@media(max-width:890px){#snapshots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:635px){#stats>div{padding:9px}#stats strong,#snapshots strong{font-size:1.25rem}#stats span,#snapshots span,#stats b,#snapshots b{font-size:.82rem}#snapshots button{padding:9px}.finder .controls{grid-template-columns:repeat(2,minmax(0,1fr))}.finder .controls label:nth-child(-n+3),.finder .controls label:last-child{grid-column:1/-1}.controls select{font-size:.91rem;padding:5px}}
+@media print{*{print-color-adjust:exact}#main .explorer{display:block}.scrubber,.shortcuts{display:none}#chart svg{max-height:260px}.report{break-inside:avoid}}
