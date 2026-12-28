@@ -2,6 +2,13 @@
   "region": "BC",
   "violation": "64",
   "matchLimit": 12,
+  "comparisons": [
+    ["AB","64",2000,2025],
+    ["BC","69",2000,2025],
+    ["YT","64",2000,2025],
+    ["NS","69",2000,2025],
+    ["AB","69",2000,2025]
+  ],
   "trips": [
     ["Langley Township property crime", "BC", "54", "64"],
     ["Halifax property crime", "NS", "94", "64"],

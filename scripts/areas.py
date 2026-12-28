@@ -1,5 +1,6 @@
 """Create public area directories and expand the committed regional snapshots."""
 import gzip
+from compare import first_comparison
 from html import escape as h
 import json
 from urllib.parse import urlencode
@@ -13,6 +14,9 @@ def page(stage, route, title, intro, content):
     target.mkdir(parents=True,exist_ok=True)
     up = "../"*route.count("/")
     url = BASE+route
+    search = (f'<label hidden for="area-filter">Find a police service in this list</label>'
+              f'<input hidden id="area-filter" type="search" placeholder="Type a place or service" autocomplete="off">'
+              f'<p id="area-matches" role="status"></p><script defer src="{up}area-search.js"></script>') if '#local' in content else ''
     (target/"index.html").write_text(f'''<!doctype html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{h(title)} · Violation Sheet</title><meta name="description" content="{h(intro)}">
@@ -20,9 +24,9 @@ def page(stage, route, title, intro, content):
 <meta property="og:type" content="website"><meta property="og:title" content="{h(title)}">
 <meta property="og:description" content="{h(intro)}"><meta property="og:url" content="{url}">
 <meta property="og:image" content="https://coolcode.ca/assets/coolcode-share.png"></head>
-<body><header><a href="{up}">← Violation Sheet</a><a href="{up}areas/">All provinces and territories</a></header>
+<body class="area-page"><header><a href="{up}">← Violation Sheet</a><a href="{up}areas/">All provinces and territories</a></header>
 <main><p class="eyebrow">Statistics Canada · Police-reported incidents</p><h1>{h(title)}</h1>
-<p class="intro">{h(intro)}</p>{content}</main><footer><a href="https://coolcode.ca/">CoolCode.ca</a></footer></body></html>''',encoding="utf-8")
+<p class="intro">{h(intro)}</p>{search}{content}</main><footer><a href="https://coolcode.ca/">CoolCode.ca</a></footer></body></html>''',encoding="utf-8")
 
 
 def link(sheet, key, offence="64"):
@@ -69,7 +73,7 @@ def directories(stage):
         (data/("sheet.json" if code=="BC" else code+".json")).write_bytes(raw)
         name = sheet["name"]
         total = sheet["total"]
-        totals.append(dict(code=code, name=name, total=total, values=sheet["cells"][total]))
+        totals.append(dict(code=code, name=name, total=total, groups=sheet["violations"], values=sheet["cells"][total]))
         services = [s for s in sheet["services"] if s["id"]!=total]
         if (len(services)!=region["count"] or sheet["region"]!=code or sheet["retrieved"]!=status["retrieved"]
                 or sheet["years"][-1]!=status["through"] or sheet["released"]!=status["released"]):
@@ -96,8 +100,8 @@ def directories(stage):
             last = f'Last property crime entry in {max(years)}' if years else 'No property crime figures'
             items.append(f'<li><a href="{link(sheet,key)}">{h(service["name"])}</a><small>{last}</small></li>')
         page(stage, route, f"Police-reported crime in {name}",
-             f"Explore {len(services)} local entries in the {start}–{end} series. Pick an offence for the {name} trend or a police service to compare with {name}.",
-             f'''<a href="#local">Jump to police services ↓</a>
+             f"{len(services)} local entries · {start}–{end}. Choose a service or an offence to open its trend.",
+             f'''<a href="#local" id="area-jump">Jump to police services ↓</a> · <a href="{h(sheet['source'])}">{h(sheet['table'])}</a>
 <section><h2>{h(name)} totals</h2><p>Groups can overlap. Each rate gives reported incidents per 100,000 residents.</p>
 <div class="table-wrap"><table><thead><tr><th>Offence</th><th>Year</th><th>Incidents</th><th>Rate</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div></section>
@@ -110,6 +114,10 @@ def directories(stage):
     page(stage,"areas/","Canadian police-reported crime by province and territory",
          f'Choose a region to explore {status["services"]:,} local police reporting entries through {status["through"]}, including historical services. Compare annual incident counts and rates per 100,000.',
          f'<ul class="places">{"".join(entries)}</ul><p>Source · Statistics Canada police service tables, released {status["released"]}. Some services cover only part of the period.</p>')
+    labels = {v["id"]:v["name"] for v in sheet["violations"]}
+    home = stage/"index.html"
+    static = first_comparison(totals, labels, status, config["comparisons"])
+    home.write_text(home.read_text().replace('<!-- first counts -->', static))
     (data/"totals.json").write_text(json.dumps(totals,separators=(",",":")),encoding="utf-8")
     root = ET.Element("urlset",xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for route in routes:

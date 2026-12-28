@@ -43,11 +43,11 @@ function choices(target, services) {
     $(target).append(button);
   }
 }
-function select(service,requested) {
+function select(service,requested,keepLocation=false) {
   $("service").value=service.name;
   $("matches").textContent="";
   $("options").replaceChildren();
-  render(service,requested);
+  render(service,requested,keepLocation);
 }
 function search() {
   if (!sheet) return;
@@ -65,7 +65,7 @@ function redraw() {
   moveCursor = drawChart($("chart"), series, inspectYear);
   moveCursor(Number($("cursor").value));
 }
-function inspectYear(index, save=true) {
+function inspectYear(index, save=true, keepLocation=false) {
   if (!series.length || !selected) return;
   const points = series.at(-1).points;
   const point = points[index];
@@ -93,7 +93,7 @@ function inspectYear(index, save=true) {
   moveCursor(index);
   const hash = link(sheet.region,selected.id,$("offence").value)+(save ? "&year="+year : "");
   $("permalink").href = hash;
-  history.replaceState(null,"",hash);
+  if (!keepLocation) history.replaceState(null,"",hash);
 }
 $("cursor").oninput = event => inspectYear(Number(event.currentTarget.value));
 $("earlier").onclick = () => inspectYear(Number($("cursor").value)-1);
@@ -115,7 +115,7 @@ $("across").onclick = () => {
   $("canada").focus({preventScroll:true});
   $("canada").scrollIntoView({block:"start"});
 };
-function render(service,requested) {
+function render(service,requested,keepLocation=false) {
   selected=service;
   $("result").hidden=!service;
   for (const b of document.querySelectorAll("#presets button,#options button"))
@@ -172,7 +172,7 @@ function render(service,requested) {
   const index = yearPosition(points,requested);
   $("cursor").value = String(index);
   redraw();
-  inspectYear(index, String(points[index].year) === requested);
+  inspectYear(index, String(points[index].year) === requested, keepLocation);
   $("directory").href="./areas/"+sheet.region.toLowerCase()+"/";
   remember("region",sheet.region);
   remember("service",service.name);
@@ -194,7 +194,7 @@ function compare() {
     $("ranking").append(item);
   }
 }
-async function openRegion(code,key,v,storedName,requested) {
+async function openRegion(code,key,v,storedName,requested,keepLocation=false) {
   const ticket=++serial;
   sheet=null;
   selected=null;
@@ -240,7 +240,7 @@ async function openRegion(code,key,v,storedName,requested) {
     if (invalid) {
       selected=null;
       $("finding").textContent="That selection is unavailable in this edition. Choose a local example.";
-    } else select(service,requested);
+    } else select(service,requested,keepLocation);
   } catch {
     if (ticket===serial) $("finding").textContent="This regional extract could not load. Reload the page or use the directory above.";
   }
@@ -251,7 +251,7 @@ function follow(initial=false) {
   const saved=!params.has("region");
   const start=location.hash;
   openRegion(params.get("region") || recall("region") || config.region,params.get("service"),
-    params.get("offence") || (saved && recall("offence")),saved && recall("service"),params.get("year")).then(()=>{
+    params.get("offence") || (saved && recall("offence")),saved && recall("service"),params.get("year"),saved).then(()=>{
       if (start==="#canada") $("canada").scrollIntoView();
       else if (!initial || params.has("region")) $("finder-title").scrollIntoView();
     });
@@ -275,5 +275,7 @@ async function main() {
     if (a && a.hash===location.hash) $("finder-title").scrollIntoView();
   };
   follow(true);
+  import("./comparison.mjs").then(({startComparison})=>startComparison(totals,status,config))
+    .catch(()=>{ $("count-fallback").hidden=false; $("count-tools").hidden=true; });
 }
 main().catch(()=>{$("finding").textContent="The saved tables could not load. Try the regional directory above.";});

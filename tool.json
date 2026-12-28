@@ -19,7 +19,10 @@
     "shoplifting",
     "extortion",
     "metro crime",
-    "auto theft"
+    "auto theft",
+    "Alberta property crime",
+    "police-reported incidents",
+    "rates per 100,000"
   ],
   "icon": "gavel",
   "url": "/violationsheet/",

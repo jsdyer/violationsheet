@@ -6,7 +6,8 @@
   <meta name="description" content="{{DESCRIPTION}}">
   <title>Canadian Police-Reported Crime Rates by Province and Police Service · CoolCode</title>
   <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs?v=annual"></script>
+  <link rel="stylesheet" href="./comparison.css">
+  <script type="module" src="./app.mjs?v=counts"></script>
   {{VISIT_COUNTER}}
 <link rel="canonical" href="https://coolcode.ca/violationsheet/">
 <meta property="og:type" content="website">
@@ -17,17 +18,36 @@
 </head>
 <body data-tool-id="{{TOOL_ID}}">
   <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source & instructions</a></header>
   <main id="main">
     <div class="masthead">
     <p class="eyebrow">Statistics Canada <span>·</span> Police-reported crime</p>
     <h1>{{TITLE}}</h1>
-    <p class="intro">Compare local crime rates with the rates for a province or territory, year by year.</p>
+    <a class="local-jump" href="#finder-title">Find a local police service ↓</a>
     </div>
+    <section id="counts" aria-label="Police-reported incidents and rates">
+      <div id="count-fallback"><!-- first counts --></div>
+      <div id="count-tools" hidden>
+        <div class="count-fields">
+          <label>Region<select id="count-area" aria-label="Province or territory"></select></label>
+          <label>Offence group<select id="count-kind"></select></label>
+        </div>
+        <h2 id="count-title" aria-live="polite"></h2>
+        <div class="year-pair">
+          <span>Compare</span>
+          <select id="start-year" aria-label="Earlier year"></select>
+          <span>to</span>
+          <select id="end-year" aria-label="Later year"></select>
+        </div>
+        <div id="count-grid" aria-live="polite"></div>
+        <p class="count-note"><span id="count-scope"></span>The rate adjusts for population. Reporting practices can change over time.</p>
+        <div class="count-actions"><button type="button" id="next-counts">Another example →</button><a id="pair-link">Link to this view</a></div>
+        <details><summary>Check the figures</summary><div id="count-proof"></div></details>
+      </div>
+    </section>
     <p class="jump"><a href="./metros/">Metro theft and extortion trends</a> <a href="./areas/">Browse all police services by region</a> <a href="#canada">Compare all provinces and territories ↓</a></p>
     <section class="explorer" aria-labelledby="finder-title">
       <div class="finder">
-      <h2 id="finder-title">Choose an area</h2>
+      <h2 id="finder-title" tabindex="-1">Find a local trend</h2>
       <div class="controls">
         <div class="field"><label for="region">Province or territory</label><select id="region"></select></div>
         <div class="field grow">
@@ -94,6 +114,6 @@
     <p>Source · Statistics Canada, incident-based crime statistics, reproduced under the <a href="https://www.statcan.gc.ca/en/reference/licence">Statistics Canada Open Licence</a>. The extract omits cell flags. Consult the linked source table for notes and revisions.</p>
     <p>Place searches run in this browser. Choosing a region loads its saved Statistics Canada extract from CoolCode. Your last selection stays in this browser. Shared links include the region, service and offence, plus the year if selected.</p>
   </main>
-  <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
+  <footer><a href="{{SOURCE_URL}}">Source &amp; instructions</a> · Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
 </body>
 </html>

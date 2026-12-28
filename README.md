@@ -3,8 +3,14 @@
 [Compare Canadian police-reported crime](https://coolcode.ca/violationsheet/) or [browse services by province and territory](https://coolcode.ca/violationsheet/areas/). All ten provinces and three territories have coverage. The July 22, 2026 edition spans 1998–2025 with 1,945 local entries, including former services. Individual histories can be shorter.
 
 <!-- coolcode:guide -->
-Try Halifax property crime or Toronto vehicle theft. The solid line follows your selection and the dashed line shows its province or territory. Open the annual table for exact counts. Compare all 13 regions for any year further down. Open Metro crime trends to compare vehicle theft, shoplifting and extortion across police-defined metropolitan areas. Gaps mean a rate was unavailable.
+Start with Alberta. From 2000 to 2025 police reported more property crime incidents, yet the rate per 100,000 fell. Change the region, offence or years and select a bar to see its annual series. Try Halifax or Toronto below. The solid line follows your selection and the dashed line shows its province or territory. Open the annual table for exact counts. Compare all 13 regions for any year further down. Open Metro crime trends to compare vehicle theft, shoplifting and extortion across police-defined metropolitan areas. Gaps mean a rate was unavailable.
 <!-- /coolcode:guide -->
+
+## Incidents and population
+
+[Alberta property crime](https://coolcode.ca/violationsheet/?compare=AB.64.2000.2025#counts) rose from 175,103 incidents in 2000 to 221,298 in 2025. For every 100,000 residents, Statistics Canada recorded 5,827.17 and 4,400.13 respectively. Select **Another example** to compare [vehicle theft in British Columbia](https://coolcode.ca/violationsheet/?compare=BC.69.2000.2025#counts). Filter the regional directories by place or service to follow a local series.
+
+The comparison reads both measures directly from the provincial and territorial totals. Bars start at zero and scale separately within each measure. Changes divide the difference by the earlier value. A missing observation stays missing and a rise from zero has no percentage. Service boundaries and reporting practices can change. These figures cannot measure personal risk. Edit `comparisons` in `web/config.json` to change the presets. The build checks each one and writes the opening figures into the HTML.
 
 ## Metro crime trends
 

@@ -137,6 +137,34 @@ def main():
                     page.screenshot(path=str(screenshots / f"metros{w}.png"))
                 page.locator("#local a").first.click()
                 page.wait_for_function("location.hash.includes('service=200')")
+                page.set_viewport_size({"width":320,"height":844})
+                page.goto(base+"?compare=AB.64.2000.2025#counts")
+                page.wait_for_selector("#count-tools")
+                assert "More incidents, lower rate" in page.inner_text("#count-title")
+                assert page.locator("#count-grid b").all_text_contents()==["175,103","221,298","5,827.17","4,400.13"]
+                assert page.locator("#count-grid strong").all_text_contents()==["+26.4%","−24.5%"]
+                assert page.locator("#count-grid").bounding_box()["y"] < 430
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                page.click("#next-counts")
+                assert page.input_value("#count-area")=="BC"
+                assert "7,844" in page.inner_text("#count-grid")
+                page.select_option("#start-year","2005")
+                page.select_option("#count-area","ON")
+                page.goto(base+page.get_attribute("#pair-link","href"))
+                page.reload()
+                page.wait_for_selector("#count-tools")
+                assert page.input_value("#start-year")=="2005"
+                assert page.input_value("#count-kind")=="69"
+                page.locator("#count-grid a").first.click()
+                page.wait_for_function("document.querySelector('#cursor-year').textContent==='2005' && document.querySelector('#region').value==='ON'")
+                page.goto(base+"areas/ab/")
+                page.fill("#area-filter","edmont")
+                assert "Edmonton" in page.locator(".chips a").first.inner_text()
+                page.fill("#area-filter","no such place indeed")
+                assert "No matches" in page.inner_text("#area-matches")
+                page.goto(base+"?compare=unknown.64.2000.2025")
+                page.wait_for_selector("#count-tools")
+                assert page.input_value("#count-area")=="AB"
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, a service beyond the shortcuts, safe text and mobile layout")
